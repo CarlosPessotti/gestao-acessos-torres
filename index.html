@@ -1,718 +1,1166 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gestão de Acessos — Torres</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<style>
-:root{--red:#BF0411;--rd:#C00000;--gl:#E9E9E9;--gm:#CBCBCB;--w:#fff;--d:#1a1a1a;--grn:#2ecc71;--org:#e67e22;--f:'Segoe UI',system-ui,sans-serif}
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:var(--f);background:var(--gl);color:var(--d);min-height:100vh}
-.nav{background:linear-gradient(135deg,var(--red),var(--rd));padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;box-shadow:0 2px 12px rgba(0,0,0,.15);position:sticky;top:0;z-index:100}
-.nav h1{color:var(--w);font-size:1.1rem;font-weight:700}
-.nav nav{display:flex;gap:4px}
-.nav nav button{background:rgba(255,255,255,.12);color:var(--w);border:1px solid rgba(255,255,255,.2);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:.82rem;font-weight:500;transition:.2s}
-.nav nav button:hover,.nav nav button.act{background:var(--w);color:var(--red);font-weight:700}
-.wrap{max-width:1440px;margin:0 auto;padding:1.5rem}
-.pg{display:none}.pg.act{display:block}
-.kr{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:1rem;margin-bottom:1.5rem}
-.kc{background:var(--w);border-radius:12px;padding:1.1rem;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);border-left:4px solid var(--red)}
-.kc .n{font-size:2rem;font-weight:800;color:var(--red)}.kc .l{font-size:.76rem;color:#666;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
-.kc.g{border-left-color:var(--grn)}.kc.g .n{color:var(--grn)}
-.kc.o{border-left-color:var(--org)}.kc.o .n{color:var(--org)}
-.cg{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
-.cc{background:var(--w);border-radius:12px;padding:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.cc h3{font-size:.85rem;color:var(--d);margin-bottom:1rem;padding-bottom:.5rem;border-bottom:2px solid var(--gl)}
-.tw{background:var(--w);border-radius:12px;padding:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow-x:auto;margin-bottom:1.5rem}
-.tw h3{font-size:.9rem;margin-bottom:1rem}
-table{width:100%;border-collapse:collapse;font-size:.83rem}
-thead th{background:var(--red);color:var(--w);padding:10px 12px;text-align:left;font-weight:600;white-space:nowrap}
-tbody td{padding:9px 12px;border-bottom:1px solid var(--gl)}
-tbody tr:hover{background:#fff5f5}
-.bd{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.73rem;font-weight:700}
-.bd.bg{background:#d4edda;color:#155724}.bd.br{background:#f8d7da;color:#721c24}.bd.bo{background:#fff3cd;color:#856404}
-.fc{background:var(--w);border-radius:12px;padding:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:1.5rem}
-.fc h3{margin-bottom:1rem;font-size:1rem;color:var(--red)}
-.fr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1rem}
-.fg{display:flex;flex-direction:column;gap:4px}
-.fg label{font-size:.76rem;font-weight:600;color:#444;text-transform:uppercase;letter-spacing:.3px}
-.fg input,.fg select{padding:9px 12px;border:1.5px solid var(--gm);border-radius:8px;font-size:.87rem;transition:.2s;font-family:var(--f)}
-.fg input:focus,.fg select:focus{outline:none;border-color:var(--red)}
-.btn{padding:10px 22px;border:none;border-radius:8px;font-size:.83rem;font-weight:700;cursor:pointer;transition:.2s;font-family:var(--f);display:inline-flex;align-items:center;gap:6px}
-.bp{background:var(--red);color:var(--w)}.bp:hover{background:var(--rd);transform:translateY(-1px)}
-.bs{padding:5px 12px;font-size:.75rem;border:none;border-radius:6px;cursor:pointer;font-weight:600;color:var(--w)}
-.bdr{background:#dc3545}.bdg{background:var(--grn)}.bdo{background:var(--org)}
-.fb{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1.5rem;background:var(--w);padding:1rem 1.2rem;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.tc{position:fixed;top:70px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
-.tt{padding:12px 20px;border-radius:8px;font-size:.83rem;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:si .3s;color:#fff}
-.tt.ok{background:var(--grn)}.tt.er{background:#dc3545}.tt.in{background:var(--red)}
-@keyframes si{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
-.sd{width:8px;height:8px;border-radius:50%;background:var(--grn);display:inline-block;margin-right:6px;animation:pu 2s infinite}
-.sdr{background:#dc3545 !important;animation:none !important}
-@keyframes pu{0%,100%{opacity:1}50%{opacity:.4}}
-.sbar{position:fixed;bottom:12px;right:16px;background:#222;color:#ccc;padding:6px 14px;border-radius:8px;font-size:.72rem;font-family:monospace;z-index:9999;display:flex;align-items:center;gap:6px}
-.modal-bg{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:10000;display:none;align-items:center;justify-content:center}
-.modal-bg.show{display:flex}
-.modal{background:var(--w);border-radius:14px;padding:2rem;max-width:420px;width:90%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3)}
-.modal h3{margin-bottom:.8rem;color:var(--red)}.modal p{font-size:.9rem;color:#555;margin-bottom:1.5rem}
-.modal .btns{display:flex;gap:1rem;justify-content:center}
-.export-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
-.export-bar button{padding:7px 14px;border:1.5px solid var(--red);background:var(--w);color:var(--red);border-radius:6px;font-size:.78rem;font-weight:600;cursor:pointer;transition:.2s;font-family:var(--f);display:inline-flex;align-items:center;gap:5px}
-.export-bar button:hover{background:var(--red);color:var(--w)}
-.notif-card{background:var(--w);border-radius:12px;padding:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:1.5rem}
-.notif-card h3{margin-bottom:1rem;font-size:1rem}
-.notif-card.lib{border-left:4px solid var(--grn)}.notif-card.lib h3{color:var(--grn)}
-.notif-card.pend{border-left:4px solid var(--org)}.notif-card.pend h3{color:var(--org)}
-.notif-card.cfg{border-left:4px solid var(--red)}.notif-card.cfg h3{color:var(--red)}
-.nlog{max-height:350px;overflow-y:auto;font-size:.82rem}
-.nl{padding:10px 12px;border-bottom:1px solid var(--gl);display:flex;align-items:center;gap:10px}
-.nl .ni{font-size:1.2rem}.nl .nt{flex:1;line-height:1.4}.nl .nd{font-size:.72rem;color:#999;white-space:nowrap}
-.ntag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.68rem;font-weight:700;margin-right:6px}
-.ntag.tl{background:#d4edda;color:#155724}.ntag.tp{background:#fff3cd;color:#856404}
-.cfg-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--gl)}
-.cfg-row label{font-size:.85rem;flex:1}
-.cfg-row input[type=number]{width:70px;padding:6px 10px;border:1.5px solid var(--gm);border-radius:6px;font-size:.85rem}
-.toggle{position:relative;width:44px;height:24px;cursor:pointer}
-.toggle input{opacity:0;width:0;height:0}
-.toggle .slider{position:absolute;top:0;left:0;right:0;bottom:0;background:#ccc;border-radius:24px;transition:.3s}
-.toggle .slider:before{content:'';position:absolute;height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s}
-.toggle input:checked+.slider{background:var(--grn)}
-.toggle input:checked+.slider:before{transform:translateX(20px)}
-@media(max-width:768px){.cg{grid-template-columns:1fr}.nav{padding:8px;flex-wrap:wrap;height:auto;gap:8px}.nav nav{flex-wrap:wrap}.nav nav button{padding:6px 10px;font-size:.72rem}.fr{grid-template-columns:1fr}}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Acessos — Torres</title>
+    <!-- LIBS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        :root{--red:#BF0411;--rd:#C00000;--gl:#E9E9E9;--gm:#CBCBCB;--w:#fff;--d:#1a1a1a;--grn:#2ecc71;--org:#e67e22;--f:'Segoe UI',system-ui,sans-serif}
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:var(--f);background:var(--gl);color:var(--d);min-height:100vh}
+        .nav{background:linear-gradient(135deg,var(--red),var(--rd));padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;box-shadow:0 2px 12px rgba(0,0,0,.15);position:sticky;top:0;z-index:100}
+        .nav h1{color:var(--w);font-size:1.1rem;font-weight:700}
+        .nav nav{display:flex;gap:4px}
+        .nav nav button{background:rgba(255,255,255,.12);color:var(--w);border:1px solid rgba(255,255,255,.2);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:.82rem;font-weight:500;transition:.2s}
+        .nav nav button:hover,.nav nav button.act{background:var(--w);color:var(--red);font-weight:700}
+        .wrap{max-width:1440px;margin:0 auto;padding:1.5rem}
+        .pg{display:none}.pg.act{display:block}
+        .kr{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:1rem;margin-bottom:1.5rem}
+        .kc{background:var(--w);border-radius:12px;padding:1.1rem;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);border-left:4px solid var(--red)}
+        .kc .n{font-size:2rem;font-weight:800;color:var(--red)}.kc .l{font-size:.76rem;color:#666;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+        .kc.g{border-left-color:var(--grn)}.kc.g .n{color:var(--grn)}
+        .kc.o{border-left-color:var(--org)}.kc.o .n{color:var(--org)}
+        .cg{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
+        .cc{background:var(--w);border-radius:12px;padding:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+        .cc h3{font-size:.85rem;color:var(--d);margin-bottom:1rem;padding-bottom:.5rem;border-bottom:2px solid var(--gl)}
+        .tw{background:var(--w);border-radius:12px;padding:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow-x:auto}
+        .tw h3{font-size:.9rem;margin-bottom:1rem}
+        table{width:100%;border-collapse:collapse;font-size:.83rem}
+        thead th{background:var(--red);color:var(--w);padding:10px 12px;text-align:left;font-weight:600;white-space:nowrap}
+        tbody td{padding:9px 12px;border-bottom:1px solid var(--gl)}
+        tbody tr:hover{background:#fff5f5}
+        .bd{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.73rem;font-weight:700}
+        .bd.bg{background:#d4edda;color:#155724}.bd.br{background:#f8d7da;color:#721c24}.bd.bo{background:#fff3cd;color:#856404}
+        .fc{background:var(--w);border-radius:12px;padding:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:1.5rem}
+        .fc h3{margin-bottom:1rem;font-size:1rem;color:var(--red)}
+        .fr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1rem}
+        .fg{display:flex;flex-direction:column;gap:4px}
+        .fg label{font-size:.76rem;font-weight:600;color:#444;text-transform:uppercase;letter-spacing:.3px}
+        .fg input,.fg select{padding:9px 12px;border:1.5px solid var(--gm);border-radius:8px;font-size:.87rem;transition:.2s;font-family:var(--f)}
+        .fg input:focus,.fg select:focus{outline:none;border-color:var(--red)}
+        .btn{padding:10px 22px;border:none;border-radius:8px;font-size:.83rem;font-weight:700;cursor:pointer;transition:.2s;font-family:var(--f);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+        .btn:disabled{background:#ccc !important;cursor:not-allowed;transform:none}
+        .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:var(--w);border-radius:50%;animation:spin 1s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .btn-g{display:flex;gap:8px;align-items:flex-end}
+        .bp{background:var(--red);color:var(--w)}.bp:hover{background:var(--rd);transform:translateY(-1px)}
+        .bs{padding:5px 12px;font-size:.75rem;border:none;border-radius:6px;cursor:pointer;font-weight:600;color:var(--w)}
+        .bdr{background:#dc3545}.bdg{background:var(--grn)}.bdo{background:var(--org)}
+        .fb{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;margin-bottom:1.5rem;background:var(--w);padding:1rem 1.2rem;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+        .pagination{display:flex;justify-content:space-between;align-items:center;padding:1rem 0;margin-top:.5rem;font-size:.85rem}
+        .pagination-info{color:#666}
+        .pagination-btns button{padding:6px 14px;border:1px solid var(--gm);background:var(--w);border-radius:6px;cursor:pointer}.pagination-btns button:disabled{background:var(--gl);cursor:not-allowed}
+        .tc{position:fixed;top:70px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+        .tt{padding:12px 20px;border-radius:8px;font-size:.83rem;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:si .3s;color:#fff}
+        .tt.ok{background:var(--grn)}.tt.er{background:#dc3545}
+        @keyframes si{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+        .sd{width:8px;height:8px;border-radius:50%;background:var(--grn);display:inline-block;margin-right:6px;animation:pu 2s infinite}
+        .sdr{background:#dc3545 !important;animation:none !important}
+        @keyframes pu{0%,100%{opacity:1}50%{opacity:.4}}
+        .sbar{position:fixed;bottom:12px;right:16px;background:#222;color:#ccc;padding:6px 14px;border-radius:8px;font-size:.72rem;font-family:monospace;z-index:9999;display:flex;align-items:center;gap:6px}
+        .modal-bg{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:10000;display:none;align-items:center;justify-content:center}.modal-bg.show{display:flex}
+        .modal{background:var(--w);border-radius:14px;padding:2rem;max-width:420px;width:90%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+        .modal h3{margin-bottom:.8rem;color:var(--red)}.modal p{font-size:.9rem;color:#555;margin-bottom:1.5rem}
+        .modal .btns{display:flex;gap:1rem;justify-content:center}
+        @media(max-width:768px){.cg{grid-template-columns:1fr}.nav{padding:8px;flex-wrap:wrap;height:auto;gap:8px}.nav nav{flex-wrap:wrap;justify-content:center}.nav nav button{padding:6px 10px;font-size:.72rem}.fr{grid-template-columns:1fr}}
+        .export-buttons{display:flex;gap:10px;margin-bottom:15px;align-items:center;}
+        .export-buttons button{padding:8px 15px;border-radius:6px;border:1px solid #ccc;background:#f0f0f0;cursor:pointer;font-size:.85rem;}
+        .export-buttons button:hover{background:#e0e0e0;}
+    </style>
 </head>
 <body>
 
-<div class="nav">
-  <h1>🔐 Gestão de Acessos — Torres</h1>
-  <nav>
-    <button class="act" data-p="dashboard" onclick="go(this)">📊 Dashboard</button>
-    <button data-p="analistas" onclick="go(this)">👤 Analistas</button>
-    <button data-p="acessos" onclick="go(this)">🔑 Acessos</button>
-    <button data-p="clientes" onclick="go(this)">🏢 Clientes</button>
-    <button data-p="notificacoes" onclick="go(this)">🔔 Notificações</button>
-  </nav>
-</div>
-<div class="tc" id="toasts"></div>
-<div class="sbar"><span class="sd" id="sdot"></span><span id="stxt">Conectando...</span></div>
-
-<div class="modal-bg" id="modal">
-  <div class="modal">
-    <h3>⚠️ Confirmar exclusão</h3>
-    <p id="modal-msg">Deseja realmente excluir?</p>
-    <div class="btns">
-      <button class="btn bp" onclick="modalYes()">Excluir</button>
-      <button class="btn" style="background:#666;color:#fff" onclick="modalNo()">Cancelar</button>
+    <div class="nav">
+      <h1>🔐 Gestão de Acessos — Torres</h1>
+      <nav>
+        <button class="act" data-p="dashboard" onclick="go(this)">📊 Dashboard</button>
+        <button data-p="torres" onclick="go(this)">⚙️ Torres</button>
+        <button data-p="analistas" onclick="go(this)">👤 Analistas</button>
+        <button data-p="clientes" onclick="go(this)">🏢 Clientes</button>
+        <button data-p="acessos" onclick="go(this)">🔑 Acessos</button>
+      </nav>
     </div>
-  </div>
-</div>
+    <div class="tc" id="toasts"></div>
+    <div class="sbar"><span class="sd" id="sdot"></span><span id="stxt">Conectando...</span></div>
 
-<div class="wrap">
-
-<!-- DASHBOARD -->
-<div class="pg act" id="pg-dashboard">
-  <div class="kr">
-    <div class="kc"><div class="n" id="k1">-</div><div class="l">Torres</div></div>
-    <div class="kc"><div class="n" id="k2">-</div><div class="l">Analistas</div></div>
-    <div class="kc"><div class="n" id="k3">-</div><div class="l">Contratos</div></div>
-    <div class="kc g"><div class="n" id="k4">-</div><div class="l">Acessos Liberados</div></div>
-    <div class="kc o"><div class="n" id="k5">-</div><div class="l">Acessos Pendentes</div></div>
-  </div>
-  <div class="export-bar">
-    <button onclick="exportDash('csv')">📄 CSV</button>
-    <button onclick="exportDash('xlsx')">📊 Excel</button>
-    <button onclick="exportDash('txt')">📝 TXT</button>
-    <button onclick="exportDash('pdf')">📕 PDF</button>
-  </div>
-  <div class="cg">
-    <div class="cc"><h3>📊 Analistas × Liberados × Contratos</h3><canvas id="c1"></canvas></div>
-    <div class="cc"><h3>🔴 Pendências por Torre</h3><canvas id="c2"></canvas></div>
-  </div>
-  <div class="cg">
-    <div class="cc"><h3>📈 % Liberados por Torre</h3><canvas id="c3"></canvas></div>
-    <div class="cc"><h3>🏢 Top 10 Clientes Pendências</h3><canvas id="c4"></canvas></div>
-  </div>
-  <div class="tw"><h3>📋 Resumo por Torre</h3>
-    <table><thead><tr><th>Torre</th><th>Contratos</th><th>Analistas</th><th>Liberados</th><th>Pendentes</th><th>% Lib.</th></tr></thead><tbody id="dtb"></tbody></table>
-  </div>
-</div>
-
-<!-- ANALISTAS -->
-<div class="pg" id="pg-analistas">
-  <div class="fc"><h3>➕ Cadastrar Analista</h3>
-    <div class="fr">
-      <div class="fg"><label>Nome</label><input id="i-an" placeholder="Ex: João Silva"></div>
-      <div class="fg"><label>Torre</label><select id="i-at"><option value="">Carregando...</option></select></div>
-      <div class="fg" style="justify-content:flex-end"><button class="btn bp" onclick="addAnalista()">Cadastrar</button></div>
-    </div>
-  </div>
-  <div class="export-bar">
-    <button onclick="exportTable('analistas','csv')">📄 CSV</button>
-    <button onclick="exportTable('analistas','xlsx')">📊 Excel</button>
-    <button onclick="exportTable('analistas','txt')">📝 TXT</button>
-    <button onclick="exportTable('analistas','pdf')">📕 PDF</button>
-  </div>
-  <div class="fb">
-    <div class="fg"><label>Filtrar Torre</label><select id="f-at" onchange="renderAnalistas()"><option value="">Todas</option></select></div>
-    <div class="fg"><label>Buscar</label><input id="f-an" placeholder="Nome..." oninput="renderAnalistas()"></div>
-  </div>
-  <div class="tw"><table><thead><tr><th>ID</th><th>Nome</th><th>Torre</th><th>Ações</th></tr></thead><tbody id="atb"></tbody></table></div>
-</div>
-
-<!-- ACESSOS -->
-<div class="pg" id="pg-acessos">
-  <div class="fc"><h3>🔑 Registrar / Atualizar Acesso</h3>
-    <div class="fr">
-      <div class="fg"><label>Torre</label><select id="i-xt" onchange="onXTorre()"><option value="">Selecione...</option></select></div>
-      <div class="fg"><label>Analista</label><select id="i-xa"><option value="">Selecione torre</option></select></div>
-      <div class="fg"><label>Cliente</label><select id="i-xc"><option value="">Selecione torre</option></select></div>
-      <div class="fg"><label>Status</label><select id="i-xs"><option value="liberado">✅ Liberado</option><option value="pendente" selected>⏳ Pendente</option><option value="em_validacao">🔍 Em Validação</option></select></div>
-    </div>
-    <div class="fr">
-      <div class="fg"><label>Observação</label><input id="i-xo" placeholder="Opcional..."></div>
-      <div class="fg" style="justify-content:flex-end"><button class="btn bp" onclick="addAcesso()">Salvar Acesso</button></div>
-    </div>
-  </div>
-  <div class="export-bar">
-    <button onclick="exportTable('acessos','csv')">📄 CSV</button>
-    <button onclick="exportTable('acessos','xlsx')">📊 Excel</button>
-    <button onclick="exportTable('acessos','txt')">📝 TXT</button>
-    <button onclick="exportTable('acessos','pdf')">📕 PDF</button>
-  </div>
-  <div class="fb">
-    <div class="fg"><label>Filtrar Torre</label><select id="f-xt" onchange="renderAcessos()"><option value="">Todas</option></select></div>
-    <div class="fg"><label>Status</label><select id="f-xs" onchange="renderAcessos()"><option value="">Todos</option><option value="liberado">Liberado</option><option value="pendente">Pendente</option><option value="em_validacao">Em Validação</option></select></div>
-    <div class="fg"><label>Buscar</label><input id="f-xn" placeholder="Analista ou cliente..." oninput="renderAcessos()"></div>
-  </div>
-  <div class="tw"><table><thead><tr><th>ID</th><th>Torre</th><th>Analista</th><th>Cliente</th><th>Status</th><th>Obs</th><th>Atualizado</th><th>Ações</th></tr></thead><tbody id="xtb"></tbody></table></div>
-</div>
-
-<!-- CLIENTES -->
-<div class="pg" id="pg-clientes">
-  <div class="fc"><h3>🏢 Cadastrar Cliente</h3>
-    <div class="fr">
-      <div class="fg"><label>Nome</label><input id="i-cn" placeholder="Ex: OdontoPrev"></div>
-      <div class="fg"><label>Torre</label><select id="i-ct"><option value="">Carregando...</option></select></div>
-      <div class="fg" style="justify-content:flex-end"><button class="btn bp" onclick="addCliente()">Cadastrar</button></div>
-    </div>
-  </div>
-  <div class="export-bar">
-    <button onclick="exportTable('clientes','csv')">📄 CSV</button>
-    <button onclick="exportTable('clientes','xlsx')">📊 Excel</button>
-    <button onclick="exportTable('clientes','txt')">📝 TXT</button>
-    <button onclick="exportTable('clientes','pdf')">📕 PDF</button>
-  </div>
-  <div class="fb">
-    <div class="fg"><label>Filtrar Torre</label><select id="f-ct" onchange="renderClientes()"><option value="">Todas</option></select></div>
-    <div class="fg"><label>Buscar</label><input id="f-cn" placeholder="Nome..." oninput="renderClientes()"></div>
-  </div>
-  <div class="tw"><table><thead><tr><th>ID</th><th>Nome</th><th>Torre</th><th>Ações</th></tr></thead><tbody id="ctb"></tbody></table></div>
-</div>
-
-<!-- NOTIFICAÇÕES -->
-<div class="pg" id="pg-notificacoes">
-  <div class="notif-card cfg">
-    <h3>⚙️ Configurações de Notificação</h3>
-    <div class="cfg-row">
-      <label>📧 Notificar ao <strong>liberar</strong> acesso</label>
-      <label class="toggle"><input type="checkbox" id="cfg-lib" onchange="saveCfg()"><span class="slider"></span></label>
-    </div>
-    <div class="cfg-row">
-      <label>⏳ Notificar pendências a cada <strong id="cfg-dias-lbl">4</strong> dias úteis</label>
-      <input type="number" id="cfg-dias" value="4" min="1" max="30" onchange="saveCfg();document.getElementById('cfg-dias-lbl').textContent=this.value">
-      <label class="toggle"><input type="checkbox" id="cfg-pend" onchange="saveCfg()"><span class="slider"></span></label>
-    </div>
-    <div class="cfg-row">
-      <label>📬 Destinatário: <code>carlos.pessotti@service.com.br</code></label>
-    </div>
-    <p style="font-size:.75rem;color:#888;margin-top:8px;">* Pendências verificadas ao abrir o sistema (seg–sex). Limite: 200 e-mails/mês (EmailJS free).</p>
-  </div>
-  <div class="notif-card lib">
-    <h3>✅ Últimos E-mails de Liberação</h3>
-    <div class="nlog" id="log-lib"><p style="color:#999;font-size:.82rem;padding:12px;">Nenhuma notificação enviada ainda.</p></div>
-  </div>
-  <div class="notif-card pend">
-    <h3>⏳ Últimos E-mails de Pendência</h3>
-    <div class="nlog" id="log-pend"><p style="color:#999;font-size:.82rem;padding:12px;">Nenhuma notificação enviada ainda.</p></div>
-  </div>
-</div>
-
-</div><!-- /wrap -->
-
-<script>
-/* ══════════════════════════════════════
-   SUPABASE & EMAILJS CONFIG
-   ══════════════════════════════════════ */
-const SB_URL = 'https://mwwlimmkiphwdeleewzd.supabase.co'; // Mantém o /rest/v1
-const SB_KEY = 'sb_publishable_CiGxMVENdm-m9KxJwUimpw_IaiMFatJ';    // <-- SUA CHAVE NOVA E CORRETA
-const SB_HD = {'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation'};
-
-// ... o resto da sua configuração de EmailJS permanece igual ...
-
-const EJS_PK = 'iU9eUIjC9pv_1RRco';
-const EJS_SVC = 'service_torres';
-const EJS_TPL_LIB = 'acesso_liberado_service';
-const EJS_TPL_PEND = 'acesso_pendente_service';
-const SYSTEM_URL = 'https://heartfelt-elf-35a866.netlify.app/';
-emailjs.init(EJS_PK);
-
-/* ══════════════════════════════════════
-   GLOBAL STATE & INIT
-   ══════════════════════════════════════ */
-let torres = [], analistas = [], clientes = [], acessos = [];
-let charts = {};
-let modalCb = null;
-let notifLog = JSON.parse(localStorage.getItem('notifLog') || '{"lib":[],"pend":[]}');
-let notifCfg = JSON.parse(localStorage.getItem('notifCfg') || '{"lib":true,"pend":true,"dias":4}');
-
-window.addEventListener('DOMContentLoaded', () => {
-  loadCfg();
-  loadAll();
-});
-
-function loadCfg() {
-  document.getElementById('cfg-lib').checked = notifCfg.lib;
-  document.getElementById('cfg-pend').checked = notifCfg.pend;
-  document.getElementById('cfg-dias').value = notifCfg.dias;
-  document.getElementById('cfg-dias-lbl').textContent = notifCfg.dias;
-}
-
-function saveCfg() {
-  notifCfg.lib = document.getElementById('cfg-lib').checked;
-  notifCfg.pend = document.getElementById('cfg-pend').checked;
-  notifCfg.dias = parseInt(document.getElementById('cfg-dias').value) || 4;
-  localStorage.setItem('notifCfg', JSON.stringify(notifCfg));
-  toast('Configuração salva', 'ok');
-}
-
-/* ══════════════════════════════════════
-   UI HELPERS (NAV, TOAST, MODAL)
-   ══════════════════════════════════════ */
-function go(b) {
-  document.querySelectorAll('.nav nav button').forEach(x => x.classList.remove('act'));
-  b.classList.add('act');
-  document.querySelectorAll('.pg').forEach(x => x.classList.remove('act'));
-  document.getElementById('pg-' + b.dataset.p).classList.add('act');
-  if (b.dataset.p === 'notificacoes') renderNotifLog();
-}
-
-function toast(m, t = 'ok') {
-  const d = document.createElement('div');
-  d.className = 'tt ' + t;
-  d.textContent = m;
-  document.getElementById('toasts').appendChild(d);
-  setTimeout(() => d.remove(), 4000);
-}
-
-function modalShow(msg, cb) {
-  document.getElementById('modal-msg').textContent = msg;
-  document.getElementById('modal').classList.add('show');
-  modalCb = cb;
-}
-function modalYes() {
-  document.getElementById('modal').classList.remove('show');
-  if (modalCb) modalCb();
-}
-function modalNo() {
-  document.getElementById('modal').classList.remove('show');
-  modalCb = null;
-}
-
-/* ══════════════════════════════════════
-   API & DATA LOADING
-   ══════════════════════════════════════ */
-async function api(endpoint, method = 'GET', body = null) {
-  const options = { method, headers: { ...SB_HD } };
-  if (body) options.body = JSON.stringify(body);
-  if (method === 'DELETE') options.headers['Prefer'] = '';
-
-  const response = await fetch(SB_URL + '/rest/v1' + endpoint, options);
-  if (!response.ok) throw new Error(await response.text());
-  if (method === 'DELETE' || response.status === 204) return null;
-  return response.json();
-}
-
-async function loadAll() {
-  try {
-    [torres, analistas, clientes, acessos] = await Promise.all([
-      api('/torres?select=*&order=nome'),
-      api('/analistas?select=*&order=nome'),
-      api('/clientes?select=*&order=nome'),
-      api('/acessos?select=*&order=updated_at.desc')
-    ]);
-    syncOk();
-    fillSelects();
-    renderAll();
-    checkPendencias();
-  } catch (e) {
-    syncFail();
-    toast('Erro ao carregar dados. Verifique o console (F12).', 'er');
-    console.error("Supabase load error:", e);
-  }
-}
-
-function syncOk() {
-  document.getElementById('sdot').className = 'sd';
-  document.getElementById('stxt').textContent = 'Sync ativo';
-}
-function syncFail() {
-  document.getElementById('sdot').className = 'sd sdr';
-  document.getElementById('stxt').textContent = 'Sem conexão';
-}
-
-/* ══════════════════════════════════════
-   RENDERING
-   ══════════════════════════════════════ */
-function tn(id) { return torres.find(t => t.id == id)?.nome || '—' }
-function an(id) { return analistas.find(a => a.id == id)?.nome || '?' }
-function cn(id) { return clientes.find(c => c.id == id)?.nome || '?' }
-
-function renderAll() {
-  renderDash();
-  renderAnalistas();
-  renderClientes();
-  renderAcessos();
-}
-
-function fillSelects() {
-  const selects = ['i-at', 'i-ct', 'i-xt', 'f-at', 'f-ct', 'f-xt'];
-  selects.forEach(id => {
-    const s = document.getElementById(id);
-    if (!s) return;
-    const isFilter = id.startsWith('f-');
-    s.innerHTML = isFilter ? '<option value="">Todas</option>' : '<option value="">Selecione...</option>';
-    torres.forEach(t => {
-      const o = document.createElement('option');
-      o.value = t.id;
-      o.textContent = t.nome;
-      s.appendChild(o);
-    });
-  });
-}
-
-function onXTorre() {
-  const tid = document.getElementById('i-xt').value;
-  const sa = document.getElementById('i-xa'), sc = document.getElementById('i-xc');
-  sa.innerHTML = '<option value="">Selecione...</option>';
-  sc.innerHTML = '<option value="">Selecione...</option>';
-  if (!tid) return;
-  analistas.filter(a => a.torre_id == tid).forEach(a => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.nome; sa.appendChild(o) });
-  clientes.filter(c => c.torre_id == tid).forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.nome; sc.appendChild(o) });
-}
-
-function renderAnalistas() {
-  const ft = document.getElementById('f-at').value;
-  const fn = document.getElementById('f-an').value.toLowerCase();
-  let d = analistas.filter(a => (!ft || a.torre_id == ft) && (!fn || a.nome.toLowerCase().includes(fn)));
-  document.getElementById('atb').innerHTML = d.map(a => `<tr><td>${a.id}</td><td>${a.nome}</td><td>${tn(a.torre_id)}</td><td><button class="bs bdr" onclick="delAnalista(${a.id},'${a.nome.replace(/'/g, "\\'")}')">Excluir</button></td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#999">Nenhum analista</td></tr>';
-}
-
-function renderClientes() {
-  const ft = document.getElementById('f-ct').value;
-  const fn = document.getElementById('f-cn').value.toLowerCase();
-  let d = clientes.filter(c => (!ft || c.torre_id == ft) && (!fn || c.nome.toLowerCase().includes(fn)));
-  document.getElementById('ctb').innerHTML = d.map(c => `<tr><td>${c.id}</td><td>${c.nome}</td><td>${tn(c.torre_id)}</td><td><button class="bs bdr" onclick="delCliente(${c.id},'${c.nome.replace(/'/g, "\\'")}')">Excluir</button></td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#999">Nenhum cliente</td></tr>';
-}
-
-function renderAcessos() {
-  const ft = document.getElementById('f-xt').value;
-  const fs = document.getElementById('f-xs').value;
-  const fn = document.getElementById('f-xn').value.toLowerCase();
-  
-  let d = acessos.map(x => ({ ...x, _an: an(x.analista_id), _cn: cn(x.cliente_id), _tid: (analistas.find(a => a.id == x.analista_id) || {}).torre_id }));
-  d = d.filter(x => (!ft || x._tid == ft) && (!fs || x.status === fs) && (!fn || x._an.toLowerCase().includes(fn) || x._cn.toLowerCase().includes(fn)));
-  
-  const bc = s => s === 'liberado' ? 'bg' : s === 'pendente' ? 'br' : 'bo';
-  const bl = s => s === 'liberado' ? '✅ Liberado' : s === 'pendente' ? '⏳ Pendente' : '🔍 Validação';
-  
-  document.getElementById('xtb').innerHTML = d.map(x => `<tr>
-    <td>${x.id}</td><td>${tn(x._tid)}</td><td>${x._an}</td><td>${x._cn}</td>
-    <td><span class="bd ${bc(x.status)}">${bl(x.status)}</span></td>
-    <td>${x.observacao || '—'}</td><td>${x.updated_at ? new Date(x.updated_at).toLocaleDateString('pt-BR') : ''}</td>
-    <td><button class="bs bdr" onclick="delAcesso(${x.id})">Excluir</button></td>
-  </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#999">Nenhum acesso</td></tr>';
-}
-
-/* ══════════════════════════════════════
-   CRUD OPERATIONS
-   ══════════════════════════════════════ */
-async function addAnalista() {
-  const nome = document.getElementById('i-an').value.trim();
-  const torre_id = document.getElementById('i-at').value;
-  if (!nome || !torre_id) return toast('Preencha nome e torre', 'er');
-  try {
-    await api('/analistas', 'POST', { nome, torre_id: parseInt(torre_id) });
-    document.getElementById('i-an').value = '';
-    toast('Analista cadastrado');
-    await loadAll();
-  } catch (e) { toast('Erro: ' + e.message, 'er') }
-}
-function delAnalista(id, nome) { modalShow(`Excluir analista "${nome}"?`, async () => { try { await api('/analistas?id=eq.' + id, 'DELETE'); toast('Analista excluído'); await loadAll() } catch (e) { toast('Erro: ' + e.message, 'er') } }) }
-
-async function addCliente() {
-  const nome = document.getElementById('i-cn').value.trim();
-  const torre_id = document.getElementById('i-ct').value;
-  if (!nome || !torre_id) return toast('Preencha nome e torre', 'er');
-  try {
-    await api('/clientes', 'POST', { nome, torre_id: parseInt(torre_id) });
-    document.getElementById('i-cn').value = '';
-    toast('Cliente cadastrado');
-    await loadAll();
-  } catch (e) { toast('Erro: ' + e.message, 'er') }
-}
-function delCliente(id, nome) { modalShow(`Excluir cliente "${nome}"?`, async () => { try { await api('/clientes?id=eq.' + id, 'DELETE'); toast('Cliente excluído'); await loadAll() } catch (e) { toast('Erro: ' + e.message, 'er') } }) }
-
-async function addAcesso() {
-  const analista_id = document.getElementById('i-xa').value;
-  const cliente_id = document.getElementById('i-xc').value;
-  const status = document.getElementById('i-xs').value;
-  const observacao = document.getElementById('i-xo').value.trim();
-  if (!analista_id || !cliente_id) return toast('Selecione analista e cliente', 'er');
-  
-  const existing = acessos.find(a => a.analista_id == analista_id && a.cliente_id == cliente_id);
-  
-  try {
-    const payload = { analista_id: parseInt(analista_id), cliente_id: parseInt(cliente_id), status, observacao, updated_at: new Date().toISOString() };
-    const [saved] = existing ? await api('/acessos?id=eq.' + existing.id, 'PATCH', payload) : await api('/acessos', 'POST', payload);
-    
-    toast(`Acesso ${existing ? 'atualizado' : 'salvo'} com sucesso!`);
-    if (status === 'liberado' && (!existing || existing.status !== 'liberado')) {
-      sendEmailLiberado(saved);
-    }
-    
-    ['i-xt', 'i-xa', 'i-xc', 'i-xo'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('i-xs').value = 'pendente';
-    await loadAll();
-  } catch (e) {
-    toast('Erro ao salvar acesso: ' + e.message, 'er');
-  }
-}
-function delAcesso(id) { modalShow(`Excluir acesso ID ${id}?`, async () => { try { await api('/acessos?id=eq.' + id, 'DELETE'); toast('Acesso excluído'); await loadAll() } catch (e) { toast('Erro: ' + e.message, 'er') } }) }
-
-/* ══════════════════════════════════════
-   DASHBOARD
-   ══════════════════════════════════════ */
-function renderDash() {
-  const totalLiberados = acessos.filter(a => a.status === 'liberado').length;
-  const totalPendentes = acessos.filter(a => a.status === 'pendente').length;
-  document.getElementById('k1').textContent = torres.length;
-  document.getElementById('k2').textContent = analistas.length;
-  document.getElementById('k3').textContent = clientes.length;
-  document.getElementById('k4').textContent = totalLiberados;
-  document.getElementById('k5').textContent = totalPendentes;
-
-  const data = torres.map(t => {
-    const torreAnalistas = analistas.filter(a => a.torre_id === t.id);
-    const torreAnalistaIds = torreAnalistas.map(a => a.id);
-    const torreClientes = clientes.filter(c => c.torre_id === t.id);
-    const torreAcessos = acessos.filter(a => torreAnalistaIds.includes(a.analista_id));
-    const liberados = torreAcessos.filter(a => a.status === 'liberado').length;
-    const pendentes = torreAcessos.filter(a => a.status === 'pendente').length;
-    const total = liberados + pendentes;
-    return {
-      nome: t.nome,
-      analistas: torreAnalistas.length,
-      clientes: torreClientes.length,
-      liberados,
-      pendentes,
-      perc: total > 0 ? Math.round((liberados / torreClientes.length) * 100) : 0
-    };
-  }).filter(t => t.clientes > 0 || t.analistas > 0);
-
-  document.getElementById('dtb').innerHTML = data.map(t => `<tr><td>${t.nome}</td><td>${t.clientes}</td><td>${t.analistas}</td><td>${t.liberados}</td><td>${t.pendentes}</td><td>${t.perc}%</td></tr>`).join('');
-  
-  updateChart('c1', 'bar', data.map(t => t.nome), [
-    { label: 'Contratos', data: data.map(t => t.clientes), backgroundColor: '#BF0411' },
-    { label: 'Analistas', data: data.map(t => t.analistas), backgroundColor: '#C00000' },
-    { label: 'Liberados', data: data.map(t => t.liberados), backgroundColor: '#2ecc71' }
-  ], { scales: { y: { beginAtZero: true } } });
-  
-  updateChart('c2', 'bar', data.map(t => t.nome), [{ label: 'Pendentes', data: data.map(t => t.pendentes), backgroundColor: '#e67e22' }], { indexAxis: 'y' });
-  
-  updateChart('c3', 'bar', data.map(t => t.nome), [{ label: '% Cobertura', data: data.map(t => t.perc), backgroundColor: '#2ecc71', barPercentage: 0.6 }]);
-  
-  const pendenciasClientes = acessos.filter(a => a.status === 'pendente')
-    .reduce((acc, a) => { acc[a.cliente_id] = (acc[a.cliente_id] || 0) + 1; return acc }, {});
-  const topPendentes = Object.entries(pendenciasClientes)
-    .sort(([, a], [, b]) => b - a).slice(0, 10);
-  
-  updateChart('c4', 'bar', topPendentes.map(([cid]) => cn(cid)), [{ label: 'Pendências', data: topPendentes.map(([, v]) => v), backgroundColor: '#e67e22' }], { indexAxis: 'y' });
-}
-
-function updateChart(id, type, labels, datasets, options = {}) {
-  const ctx = document.getElementById(id).getContext('2d');
-  if (charts[id]) charts[id].destroy();
-  charts[id] = new Chart(ctx, { type, data: { labels, datasets }, options });
-}
-
-/* ══════════════════════════════════════
-   EXPORT
-   ══════════════════════════════════════ */
-function exportDash(format) {
-  const data = Array.from(document.getElementById('dtb').querySelectorAll('tr')).map(row => Array.from(row.cells).map(cell => cell.innerText));
-  const headers = Array.from(document.getElementById('dtb').parentElement.querySelector('thead tr').cells).map(cell => cell.innerText);
-  exportData([headers, ...data], `dashboard_resumo`, format);
-}
-function exportTable(tableName, format) {
-  const table = document.getElementById({analistas: 'atb', clientes: 'ctb', acessos: 'xtb'}[tableName]).parentElement;
-  const data = Array.from(table.querySelectorAll('tbody tr')).map(row => Array.from(row.cells).slice(0, -1).map(cell => cell.innerText));
-  const headers = Array.from(table.querySelector('thead tr').cells).slice(0, -1).map(cell => cell.innerText);
-  exportData([headers, ...data], `${tableName}_export`, format);
-}
-function exportData(data, filename, format) {
-  if (format === 'xlsx') {
-    const ws = XLSX.utils.aoa_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Dados');
-    XLSX.writeFile(wb, `${filename}.xlsx`);
-  } else if (format === 'csv') {
-    const csvContent = "data:text/csv;charset=utf-8," + data.map(e => e.join(",")).join("\n");
-    const link = document.createElement("a"); link.setAttribute("href", encodeURI(csvContent)); link.setAttribute("download", `${filename}.csv`);
-    document.body.appendChild(link); link.click(); document.body.removeChild(link);
-  } else if (format === 'txt') {
-    const txtContent = data.map(e => e.join("\t")).join("\n");
-    const link = document.createElement("a"); link.setAttribute("href", "data:text/plain;charset=utf-8," + encodeURIComponent(txtContent)); link.setAttribute("download", `${filename}.txt`);
-    document.body.appendChild(link); link.click(); document.body.removeChild(link);
-  } else if (format === 'pdf') {
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-    doc.autoTable({ head: [data[0]], body: data.slice(1) });
-    doc.save(`${filename}.pdf`);
-  }
-}
-
-/* ══════════════════════════════════════
-   NOTIFICAÇÕES
-   ══════════════════════════════════════ */
-async function sendEmailLiberado(acesso) {
-  if (!notifCfg.lib) return;
-  const analista = analistas.find(a => a.id === acesso.analista_id);
-  const cliente = clientes.find(c => c.id === acesso.cliente_id);
-  const torre = torres.find(t => t.id === analista.torre_id);
-
-  const torreAcessos = acessos.filter(a => (analistas.find(an => an.id === a.analista_id) || {}).torre_id === torre.id);
-  const liberados = torreAcessos.filter(a => a.status === 'liberado').length;
-  const pendentes = torreAcessos.filter(a => a.status === 'pendente').length;
-  const totalClientes = clientes.filter(c => c.torre_id === torre.id).length;
-  const percentual = totalClientes > 0 ? Math.round((liberados / totalClientes) * 100) : 0;
-
-  const params = {
-    torre: torre.nome,
-    analista: analista.nome,
-    cliente: cliente.nome,
-    data: new Date().toLocaleDateString('pt-BR'),
-    observacao: acesso.observacao || '—',
-    liberados,
-    pendentes,
-    percentual,
-    url_sistema: SYSTEM_URL
-  };
-  
-  try {
-    await emailjs.send(EJS_SVC, EJS_TPL_LIB, params);
-    addNotifLog('lib', `✅ Liberado: ${cliente.nome} (${torre.nome})`);
-  } catch (err) {
-    addNotifLog('lib', `❌ Erro ao notificar liberação: ${err.text}`, 'er');
-  }
-}
-
-async function checkPendencias() {
-  if (!notifCfg.pend) return;
-  const hoje = new Date();
-  if (hoje.getDay() === 0 || hoje.getDay() === 6) return; // Só dias úteis
-
-  const pendentesAntigos = acessos.filter(a => {
-    if (a.status !== 'pendente') return false;
-    const dataAcesso = new Date(a.updated_at);
-    let diasUteis = 0;
-    let d = new Date(dataAcesso);
-    while (d < hoje) {
-      const day = d.getDay();
-      if (day !== 0 && day !== 6) diasUteis++;
-      d.setDate(d.getDate() + 1);
-    }
-    const lastNotified = (notifLog.pend.find(n => n.id === a.id) || {}).time;
-    const diasDesdeNotif = lastNotified ? (hoje - new Date(lastNotified)) / (1000 * 3600 * 24) : Infinity;
-
-    return diasUteis >= notifCfg.dias && diasDesdeNotif >= notifCfg.dias;
-  });
-
-  for (const acesso of pendentesAntigos) {
-    const analista = analistas.find(an => an.id === acesso.analista_id);
-    const cliente = clientes.find(c => c.id === acesso.cliente_id);
-    const torre = torres.find(t => t.id === analista.torre_id);
-    const dias = Math.floor((hoje - new Date(acesso.updated_at)) / (1000 * 3600 * 24));
-
-    const params = {
-      dias,
-      torre: torre.nome,
-      analista: analista.nome,
-      cliente: cliente.nome,
-      data_inicio: new Date(acesso.updated_at).toLocaleDateString('pt-BR'),
-      observacao: acesso.observacao || '—',
-      url_sistema: SYSTEM_URL
-    };
-
-    try {
-      await emailjs.send(EJS_SVC, EJS_TPL_PEND, params);
-      addNotifLog('pend', `⏳ Pendente ${dias} dias: ${cliente.nome} (${torre.nome})`, 'ok', acesso.id);
-    } catch (err) {
-      addNotifLog('pend', `❌ Erro ao notificar pendência: ${err.text}`, 'er');
-    }
-  }
-}
-
-function addNotifLog(type, msg, status = 'ok', acessoId = null) {
-  const logEntry = { msg, time: new Date().toISOString(), status };
-  if (acessoId) logEntry.id = acessoId;
-  
-  // Para pendências, atualiza a entrada existente ou adiciona uma nova
-  if (type === 'pend' && acessoId) {
-    const existingIndex = notifLog.pend.findIndex(n => n.id === acessoId);
-    if (existingIndex > -1) {
-      notifLog.pend[existingIndex] = logEntry;
-    } else {
-      notifLog.pend.push(logEntry);
-    }
-  } else {
-    notifLog[type].unshift(logEntry);
-  }
-
-  if (notifLog[type].length > 50) notifLog[type].length = 50; // Limita o log
-  localStorage.setItem('notifLog', JSON.stringify(notifLog));
-  if (document.getElementById('pg-notificacoes').classList.contains('act')) {
-    renderNotifLog();
-  }
-}
-
-function renderNotifLog() {
-  const icons = { lib: '✅', pend: '⏳' };
-  const tags = { lib: 'tl', pend: 'tp' };
-
-  ['lib', 'pend'].forEach(type => {
-    const logContainer = document.getElementById(`log-${type}`);
-    if (notifLog[type].length === 0) {
-      logContainer.innerHTML = `<p style="color:#999;font-size:.82rem;padding:12px;">Nenhuma notificação registrada.</p>`;
-    } else {
-      logContainer.innerHTML = notifLog[type].map(n => `
-        <div class="nl">
-          <span class="ni">${n.status === 'er' ? '❌' : icons[type]}</span>
-          <div class="nt">
-            <span class="ntag ${tags[type]}">${type.toUpperCase()}</span>
-            ${n.msg}
-          </div>
-          <div class="nd">${new Date(n.time).toLocaleString('pt-BR')}</div>
+    <div class="modal-bg" id="modal">
+      <div class="modal">
+        <h3>⚠️ Confirmar exclusão</h3>
+        <p id="modal-msg">Deseja realmente excluir?</p>
+        <div class="btns">
+          <button class="btn bp" onclick="modalYes()">Excluir</button>
+          <button class="btn" style="background:#666;color:#fff" onclick="modalNo()">Cancelar</button>
         </div>
-      `).join('');
-    }
-  });
-}
+      </div>
+    </div>
 
-</script>
+    <div class="wrap">
+        <!-- DASHBOARD -->
+        <div class="pg act" id="pg-dashboard">
+            <div class="kr">
+                <div class="kc"><div class="n" id="k1">-</div><div class="l">Torres</div></div>
+                <div class="kc"><div class="n" id="k2">-</div><div class="l">Analistas</div></div>
+                <div class="kc"><div class="n" id="k3">-</div><div class="l">Contratos</div></div>
+                <div class="kc g"><div class="n" id="k4">-</div><div class="l">Acessos Liberados</div></div>
+                <div class="kc o"><div class="n" id="k5">-</div><div class="l">Acessos Pendentes</div></div>
+            </div>
+            <div class="export-buttons">
+                <button onclick="exportData('dashboard', 'csv')">CSV</button>
+                <button onclick="exportData('dashboard', 'excel')">Excel</button>
+                <button onclick="exportData('dashboard', 'txt')">TXT</button>
+                <button onclick="exportData('dashboard', 'pdf')">PDF</button>
+            </div>
+            <div class="cg">
+                <div class="cc"><h3>📊 Analistas × Liberados × Contratos</h3><canvas id="c1"></canvas></div>
+                <div class="cc"><h3>🔴 Pendências por Torre</h3><canvas id="c2"></canvas></div>
+                <div class="cc"><h3>% Liberados por Torre</h3><canvas id="c3"></canvas></div>
+                <div class="cc"><h3>Top 10 Clientes Pendências</h3><canvas id="c4"></canvas></div>
+            </div>
+             <div class="tw">
+                <h3>Resumo por Torre</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Torre</th>
+                            <th>Contratos</th>
+                            <th>Analistas</th>
+                            <th>Liberados</th>
+                            <th>Pendentes</th>
+                            <th>% Lib.</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resumo-torre-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- GERENCIAMENTO DE TORRES -->
+        <div class="pg" id="pg-torres">
+            <div class="fc">
+                <h3 id="torre-form-title">➕ Cadastrar Torre</h3>
+                <div class="fr" style="grid-template-columns: 2fr 1fr;">
+                    <div class="fg"><label>Nome da Torre</label><input id="i-trn" placeholder="Ex: BR Command Center - N1"></div>
+                    <div class="fg btn-g" id="torre-btn-container">
+                        <button class="btn bp" onclick="saveTorre(event)">Cadastrar</button>
+                    </div>
+                </div>
+            </div>
+            <div class="tw">
+                <h3>Torres Cadastradas</h3>
+                <table>
+                    <thead><tr><th>ID</th><th>Nome</th><th>Ações</th></tr></thead>
+                    <tbody id="trtb"></tbody>
+                </table>
+                <div class="pagination" id="torres-pagination"></div>
+            </div>
+        </div>
+
+        <!-- ANALISTAS -->
+        <div class="pg" id="pg-analistas">
+            <div class="fc">
+                <h3 id="analista-form-title">➕ Cadastrar Analista</h3>
+                <div class="fr">
+                    <div class="fg"><label>Nome</label><input id="i-an" placeholder="Ex: João Silva"></div>
+                    <div class="fg"><label>Torre</label><select id="i-at"><option value="">Carregando...</option></select></div>
+                    <div class="fg btn-g" id="analista-btn-container">
+                        <button class="btn bp" onclick="saveAnalista(event)">Cadastrar</button>
+                    </div>
+                </div>
+            </div>
+            <div class="fb">
+                <div class="fg"><label>Filtrar Torre</label><select id="f-at" onchange="debounce('analistasFilter', renderAnalistas)">
+                    <option value="">Todas</option></select></div>
+                <div class="fg"><label>Buscar</label><input id="f-an" placeholder="Nome..." oninput="debounce('analistasSearch', renderAnalistas)"></div>
+            </div>
+            <div class="tw"><table><thead><tr><th>ID</th><th>Nome</th><th>Torre</th><th>Ações</th></tr></thead><tbody id="atb"></tbody></table>
+                <div class="pagination" id="analistas-pagination"></div>
+            </div>
+        </div>
+
+        <!-- CLIENTES -->
+        <div class="pg" id="pg-clientes">
+            <div class="fc">
+                <h3 id="cliente-form-title">🏢 Cadastrar Cliente</h3>
+                <div class="fr">
+                    <div class="fg"><label>Nome</label><input id="i-cn" placeholder="Ex: OdontoPrev"></div>
+                    <div class="fg"><label>Torre</label><select id="i-ct"><option value="">Carregando...</option></select></div>
+                    <div class="fg btn-g" id="cliente-btn-container">
+                        <button class="btn bp" onclick="saveCliente(event)">Cadastrar</button>
+                    </div>
+                </div>
+            </div>
+            <div class="fb">
+                <div class="fg"><label>Filtrar Torre</label><select id="f-ct" onchange="debounce('clientesFilter', renderClientes)">
+                    <option value="">Todas</option></select></div>
+                <div class="fg"><label>Buscar</label><input id="f-cn" placeholder="Nome..." oninput="debounce('clientesSearch', renderClientes)"></div>
+            </div>
+            <div class="tw"><table><thead><tr><th>ID</th><th>Nome</th><th>Torre</th><th>Ações</th></tr></thead><tbody id="ctb"></tbody></table>
+                <div class="pagination" id="clientes-pagination"></div>
+            </div>
+        </div>
+        
+        <!-- ACESSOS -->
+        <div class="pg" id="pg-acessos">
+             <div class="fc">
+                <h3 id="acesso-form-title">🔑 Registrar Acesso</h3>
+                <div class="fr">
+                    <div class="fg"><label>Torre</label><select id="i-xt"><option value="">Carregando...</option></select></div>
+                    <div class="fg"><label>Analista</label><select id="i-xa"><option value="">Carregando...</option></select></div>
+                    <div class="fg"><label>Cliente</label><select id="i-xc"><option value="">Carregando...</option></select></div>
+                    <div class="fg"><label>Status</label><select id="i-xs"><option value="pendente">Pendente</option><option value="liberado">Liberado</option><option value="em_validacao">Em Validação</option></select></div>
+                    <div class="fg"><label>Observação</label><input id="i-xo" placeholder="Observações do acesso"></div>
+                    <div class="fg btn-g" id="acesso-btn-container">
+                        <button class="btn bp" onclick="saveAcesso(event)">Registrar</button>
+                    </div>
+                </div>
+            </div>
+            <div class="fb">
+                <div class="fg"><label>Filtrar Torre</label><select id="f-xt" onchange="debounce('acessosFilterT', renderAcessos)">
+                    <option value="">Todas</option></select></div>
+                <div class="fg"><label>Filtrar Status</label><select id="f-xs" onchange="debounce('acessosFilterS', renderAcessos)">
+                    <option value="">Todos</option><option value="liberado">Liberado</option><option value="pendente">Pendente</option><option value="em_validacao">Em Validação</option></select></div>
+                <div class="fg"><label>Buscar (Analista/Cliente)</label><input id="f-xn" placeholder="Nome..." oninput="debounce('acessosSearch', renderAcessos)"></div>
+                <div class="fg"><label>De</label><input type="date" id="f-xdt-start" onchange="debounce('acessosDateStart', renderAcessos)"></div>
+                <div class="fg"><label>Até</label><input type="date" id="f-xdt-end" onchange="debounce('acessosDateEnd', renderAcessos)"></div>
+            </div>
+            <div class="tw"><table><thead><tr><th>ID</th><th>Torre</th><th>Analista</th><th>Cliente</th><th>Status</th><th>Obs</th><th>Atualizado em</th><th>Ações</th></tr></thead><tbody id="xtb"></tbody></table>
+                <div class="pagination" id="acessos-pagination"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        /* ══════════════════════════════════════
+           SUPABASE & EMAILJS CONFIG
+           ══════════════════════════════════════ */
+        const SB = 'https://mwwlimmkiphwdeleewzd.supabase.co';
+        const AK = 'sb_publishable_CiGxMVENdm-m9KxJwUimpw_IaiMFatJ';
+        const HD = {'apikey': AK, 'Authorization': 'Bearer ' + AK, 'Content-Type': 'application/json', 'Prefer': 'return=representation'};
+
+        /* ══════════════════════════════════════
+           ESTADO & CONFIGS
+           ══════════════════════════════════════ */
+        let torres = [], analistas = [], clientes = [], acessos = [];
+        let charts = {};
+        let modalCb = null;
+        let editingId = { torre: null, analista: null, cliente: null, acesso: null };
+        let debounceTimeout = {};
+
+        const ITEMS_PER_PAGE = 20;
+        let pagination = {
+            currentPage: { torres: 1, analistas: 1, clientes: 1, acessos: 1 }
+        };
+        
+        /* ══════════════════════════════════════
+           INIT
+           ══════════════════════════════════════ */
+        window.addEventListener('DOMContentLoaded', loadAll);
+
+        /* ══════════════════════════════════════
+           NAVEGAÇÃO / UI HELPERS
+           ══════════════════════════════════════ */
+        function go(b) {
+            document.querySelectorAll('.nav nav button').forEach(x => x.classList.remove('act'));
+            b.classList.add('act');
+            document.querySelectorAll('.pg').forEach(x => x.classList.remove('act'));
+            document.getElementById('pg-' + b.dataset.p).classList.add('act');
+            // Reset pagination for the new page
+            Object.keys(pagination.currentPage).forEach(key => pagination.currentPage[key] = 1);
+            // Re-render relevant content
+            if (b.dataset.p === 'dashboard') renderDashboard();
+            if (b.dataset.p === 'torres') renderTorres();
+            if (b.dataset.p === 'analistas') renderAnalistas();
+            if (b.dataset.p === 'clientes') renderClientes();
+            if (b.dataset.p === 'acessos') renderAcessos();
+        }
+
+        function toast(m, t = 'ok') {
+            const d = document.createElement('div');
+            d.className = 'tt ' + t;
+            d.textContent = m;
+            document.getElementById('toasts').appendChild(d);
+            setTimeout(() => d.remove(), 4000);
+        }
+
+        function modalShow(msg, cb) {
+            document.getElementById('modal-msg').textContent = msg;
+            document.getElementById('modal').classList.add('show');
+            modalCb = cb;
+        }
+        function modalYes() { document.getElementById('modal').classList.remove('show'); if (modalCb) modalCb(); }
+        function modalNo() { document.getElementById('modal').classList.remove('show'); modalCb = null; }
+        
+        function debounce(key, func, delay = 300) {
+            clearTimeout(debounceTimeout[key]);
+            debounceTimeout[key] = setTimeout(func, delay);
+        }
+
+        function showLoadingButton(btn, text = 'Salvando...') {
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner"></span> ${text}`;
+        }
+
+        function hideLoadingButton(btn, originalText) {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+
+        /* ══════════════════════════════════════
+           API SUPABASE
+           ══════════════════════════════════════ */
+        async function api(path, method = 'GET', body = null) {
+            const options = { method, headers: { ...HD } };
+            if (body) options.body = JSON.stringify(body);
+            
+            // Para DELETE, Supabase espera return=minimal
+            if (method === 'DELETE') {
+                options.headers['Prefer'] = 'return=minimal';
+            }
+
+            const response = await fetch(SB + '/rest/v1' + path, options);
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+            }
+            if (method === 'DELETE' || response.status === 204) return null; // No content for successful delete/put/post
+            return response.json();
+        }
+
+        async function loadAll() {
+            try {
+                [torres, analistas, clientes, acessos] = await Promise.all([
+                    api('/torres?select=*&order=nome'),
+                    api('/analistas?select=*,torres(nome)&order=nome'),
+                    api('/clientes?select=*,torres(nome)&order=nome'),
+                    api('/acessos?select=*,torres(nome),analistas(nome),clientes(nome)&order=updated_at.desc')
+                ]);
+                syncOk();
+                fillSelects();
+                resetAndRenderAll();
+            } catch (e) {
+                syncFail();
+                toast('Erro ao carregar dados: ' + e.message, 'er');
+                console.error('Erro no loadAll:', e);
+            }
+        }
+
+        function syncOk() { document.getElementById('sdot').className = 'sd'; document.getElementById('stxt').textContent = 'Sync ativo'; }
+        function syncFail() { document.getElementById('sdot').className = 'sd sdr'; document.getElementById('stxt').textContent = 'Sem conexão'; }
+
+        /* ══════════════════════════════════════
+           RENDERIZAÇÃO E PAGINAÇÃO
+           ══════════════════════════════════════ */
+        
+        function resetAndRenderAll() {
+            Object.keys(pagination.currentPage).forEach(key => pagination.currentPage[key] = 1);
+            renderDashboard();
+            renderTorres();
+            renderAnalistas();
+            renderClientes();
+            renderAcessos();
+        }
+        
+        function renderPagination(containerId, pageKey, totalItems, renderFunc) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            
+            const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
+            const currentPage = pagination.currentPage[pageKey];
+
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const startItem = (currentPage - 1) * ITEMS_PER_PAGE + 1;
+            const endItem = Math.min(currentPage * ITEMS_PER_PAGE, totalItems);
+
+            container.innerHTML = `
+                <div class="pagination-info">Mostrando ${startItem}-${endItem} de ${totalItems}</div>
+                <div class="pagination-btns">
+                    <button onclick="changePage('${pageKey}', -1, ${renderFunc.name})" ${currentPage === 1 ? 'disabled' : ''}>Anterior</button>
+                    <button onclick="changePage('${pageKey}', 1, ${renderFunc.name})" ${currentPage === totalPages ? 'disabled' : ''}>Próximo</button>
+                </div>
+            `;
+        }
+
+        function changePage(key, delta, renderFunc) {
+            pagination.currentPage[key] += delta;
+            renderFunc();
+        }
+        
+        // RENDER DASHBOARD
+        function renderDashboard() {
+            document.getElementById('k1').textContent = torres.length;
+            document.getElementById('k2').textContent = analistas.length;
+            document.getElementById('k3').textContent = clientes.length; // Contratos
+            document.getElementById('k4').textContent = acessos.filter(a => a.status === 'liberado').length;
+            document.getElementById('k5').textContent = acessos.filter(a => a.status === 'pendente').length;
+
+            renderChart1();
+            renderChart2();
+            renderChart3();
+            renderChart4();
+            renderResumoPorTorre();
+        }
+
+        function renderChart1() { // Analistas x Liberados x Contratos
+            if (charts.c1) charts.c1.destroy();
+            const ctx = document.getElementById('c1').getContext('2d');
+
+            const torreNomes = torres.map(t => t.nome);
+            const contratosPorTorre = torreNomes.map(tName => clientes.filter(c => c.torres && c.torres.nome === tName).length);
+            const analistasPorTorre = torreNomes.map(tName => analistas.filter(a => a.torres && a.torres.nome === tName).length);
+            const liberadosPorTorre = torreNomes.map(tName => acessos.filter(a => a.torres && a.torres.nome === tName && a.status === 'liberado').length);
+
+            charts.c1 = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: torreNomes,
+                    datasets: [{
+                        label: 'Contratos',
+                        data: contratosPorTorre,
+                        backgroundColor: '#BF0411',
+                    }, {
+                        label: 'Analistas',
+                        data: analistasPorTorre,
+                        backgroundColor: '#555',
+                    }, {
+                        label: 'Liberados',
+                        data: liberadosPorTorre,
+                        backgroundColor: '#2ecc71',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: false },
+                        y: { stacked: false, beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function renderChart2() { // Pendências por Torre
+            if (charts.c2) charts.c2.destroy();
+            const ctx = document.getElementById('c2').getContext('2d');
+
+            const torreNomes = torres.map(t => t.nome);
+            const pendenciasPorTorre = torreNomes.map(tName => acessos.filter(a => a.torres && a.torres.nome === tName && a.status === 'pendente').length);
+
+            charts.c2 = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: torreNomes,
+                    datasets: [{
+                        label: 'Pendências',
+                        data: pendenciasPorTorre,
+                        backgroundColor: '#e67e22',
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // Horizontal bars
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function renderChart3() { // % Liberados por Torre
+            if (charts.c3) charts.c3.destroy();
+            const ctx = document.getElementById('c3').getContext('2d');
+
+            const torreNomes = torres.map(t => t.nome);
+            const percentuaisLiberados = torreNomes.map(tName => {
+                const totalAcessosTorre = acessos.filter(a => a.torres && a.torres.nome === tName).length;
+                const liberadosTorre = acessos.filter(a => a.torres && a.torres.nome === tName && a.status === 'liberado').length;
+                return totalAcessosTorre > 0 ? (liberadosTorre / totalAcessosTorre) * 100 : 0;
+            });
+
+            charts.c3 = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: torreNomes,
+                    datasets: [{
+                        label: '% Liberados',
+                        data: percentuaisLiberados,
+                        backgroundColor: '#2ecc71',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) { return value + '%'; }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderChart4() { // Top 10 Clientes Pendências
+            if (charts.c4) charts.c4.destroy();
+            const ctx = document.getElementById('c4').getContext('2d');
+
+            const clientePendencias = {};
+            acessos.forEach(acesso => {
+                if (acesso.status === 'pendente' && acesso.clientes && acesso.clientes.nome) {
+                    clientePendencias[acesso.clientes.nome] = (clientePendencias[acesso.clientes.nome] || 0) + 1;
+                }
+            });
+
+            const sortedClients = Object.entries(clientePendencias)
+                .sort(([, a], [, b]) => b - a)
+                .slice(0, 10); // Top 10
+
+            charts.c4 = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sortedClients.map(([name]) => name),
+                    datasets: [{
+                        label: 'Pendências',
+                        data: sortedClients.map(([, count]) => count),
+                        backgroundColor: '#e67e22',
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function renderResumoPorTorre() {
+            const tbody = document.getElementById('resumo-torre-body');
+            tbody.innerHTML = ''; // Limpa antes de preencher
+
+            torres.forEach(torre => {
+                const contratosCount = clientes.filter(c => c.torre_id === torre.id).length;
+                const analistasCount = analistas.filter(a => a.torre_id === torre.id).length;
+                const acessosTorre = acessos.filter(a => a.torre_id === torre.id);
+                const liberadosCount = acessosTorre.filter(a => a.status === 'liberado').length;
+                const pendentesCount = acessosTorre.filter(a => a.status === 'pendente').length;
+                const totalAcessos = acessosTorre.length;
+                const percentLib = totalAcessos > 0 ? ((liberadosCount / totalAcessos) * 100).toFixed(0) : 0;
+
+                const row = `
+                    <tr>
+                        <td>${torre.nome}</td>
+                        <td>${contratosCount}</td>
+                        <td>${analistasCount}</td>
+                        <td>${liberadosCount}</td>
+                        <td>${pendentesCount}</td>
+                        <td>${percentLib}%</td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', row);
+            });
+
+            if (torres.length === 0) {
+                tbody.insertAdjacentHTML('beforeend', `<tr><td colspan="6" align="center">Nenhum dado de torre disponível.</td></tr>`);
+            }
+        }
+
+        // RENDER TORRES
+        function renderTorres() {
+            const tbody = document.getElementById('trtb');
+            const data = torres.slice(); // Cópia
+            
+            pagination.currentPage.torres = Math.min(pagination.currentPage.torres, Math.ceil(data.length / ITEMS_PER_PAGE) || 1);
+            const start = (pagination.currentPage.torres - 1) * ITEMS_PER_PAGE;
+            const paginatedData = data.slice(start, start + ITEMS_PER_PAGE);
+
+            tbody.innerHTML = paginatedData.map(t => `
+                <tr>
+                    <td>${t.id}</td>
+                    <td>${t.nome}</td>
+                    <td>
+                        <button class="bs bdo" onclick="editTorre(${t.id})">Editar</button>
+                        <button class="bs bdr" onclick="delTorre(${t.id},'${t.nome.replace(/'/g, "\\'")}')">Excluir</button>
+                    </td>
+                </tr>
+            `).join('') || `<tr><td colspan="3" align="center">Nenhuma torre cadastrada.</td></tr>`;
+            
+            renderPagination('torres-pagination', 'torres', data.length, renderTorres);
+        }
+        
+        // RENDER ANALISTAS
+        function renderAnalistas() {
+            const ft = document.getElementById('f-at').value;
+            const fn = document.getElementById('f-an').value.toLowerCase();
+            let data = analistas.filter(a => 
+                (!ft || (a.torres && a.torres.id == ft)) && // Verifica a.torres antes de acessar a.torres.id
+                (!fn || a.nome.toLowerCase().includes(fn))
+            );
+
+            pagination.currentPage.analistas = Math.min(pagination.currentPage.analistas, Math.ceil(data.length / ITEMS_PER_PAGE) || 1);
+            const start = (pagination.currentPage.analistas - 1) * ITEMS_PER_PAGE;
+            const paginatedData = data.slice(start, start + ITEMS_PER_PAGE);
+
+            document.getElementById('atb').innerHTML = paginatedData.map(a => `
+                <tr>
+                    <td>${a.id}</td>
+                    <td>${a.nome}</td>
+                    <td>${a.torres ? a.torres.nome : 'N/A'}</td>
+                    <td>
+                        <button class="bs bdo" onclick="editAnalista(${a.id})">Editar</button>
+                        <button class="bs bdr" onclick="delAnalista(${a.id},'${a.nome.replace(/'/g, "\\'")}')">Excluir</button>
+                    </td>
+                </tr>
+            `).join('') || `<tr><td colspan="4" align="center">Nenhum analista encontrado.</td></tr>`;
+
+            renderPagination('analistas-pagination', 'analistas', data.length, renderAnalistas);
+        }
+
+        // RENDER CLIENTES
+        function renderClientes() {
+            const ft = document.getElementById('f-ct').value;
+            const fn = document.getElementById('f-cn').value.toLowerCase();
+            let data = clientes.filter(c => 
+                (!ft || (c.torres && c.torres.id == ft)) && // Verifica c.torres antes de acessar c.torres.id
+                (!fn || c.nome.toLowerCase().includes(fn))
+            );
+
+            pagination.currentPage.clientes = Math.min(pagination.currentPage.clientes, Math.ceil(data.length / ITEMS_PER_PAGE) || 1);
+            const start = (pagination.currentPage.clientes - 1) * ITEMS_PER_PAGE;
+            const paginatedData = data.slice(start, start + ITEMS_PER_PAGE);
+            
+            document.getElementById('ctb').innerHTML = paginatedData.map(c => `
+                <tr>
+                    <td>${c.id}</td>
+                    <td>${c.nome}</td>
+                    <td>${c.torres ? c.torres.nome : 'N/A'}</td>
+                    <td>
+                        <button class="bs bdo" onclick="editCliente(${c.id})">Editar</button>
+                        <button class="bs bdr" onclick="delCliente(${c.id},'${c.nome.replace(/'/g, "\\'")}')">Excluir</button>
+                    </td>
+                </tr>
+            `).join('') || `<tr><td colspan="4" align="center">Nenhum cliente encontrado.</td></tr>`;
+
+            renderPagination('clientes-pagination', 'clientes', data.length, renderClientes);
+        }
+
+        // RENDER ACESSOS
+        function renderAcessos() {
+            const ft = document.getElementById('f-xt').value;
+            const fs = document.getElementById('f-xs').value;
+            const fn = document.getElementById('f-xn').value.toLowerCase();
+            const fstart = document.getElementById('f-xdt-start').value;
+            const fend = document.getElementById('f-xdt-end').value;
+
+            let data = acessos.filter(x => {
+                const date = x.updated_at ? x.updated_at.split('T')[0] : '';
+                return (!ft || (x.torres && x.torres.id == ft)) && // Verifica x.torres
+                       (!fs || x.status == fs) &&
+                       (!fn || (x.analistas && x.analistas.nome && x.analistas.nome.toLowerCase().includes(fn)) || (x.clientes && x.clientes.nome && x.clientes.nome.toLowerCase().includes(fn))) &&
+                       (!fstart || date >= fstart) &&
+                       (!fend || date <= fend);
+            });
+
+            pagination.currentPage.acessos = Math.min(pagination.currentPage.acessos, Math.ceil(data.length / ITEMS_PER_PAGE) || 1);
+            const start = (pagination.currentPage.acessos - 1) * ITEMS_PER_PAGE;
+            const paginatedData = data.slice(start, start + ITEMS_PER_PAGE);
+
+            const statusMap = { 'liberado': 'bg', 'pendente': 'bo', 'em_validacao': 'br' };
+            document.getElementById('xtb').innerHTML = paginatedData.map(x => `
+                <tr>
+                    <td>${x.id}</td>
+                    <td>${x.torres ? x.torres.nome : 'N/A'}</td>
+                    <td>${x.analistas ? x.analistas.nome : 'N/A'}</td>
+                    <td>${x.clientes ? x.clientes.nome : 'N/A'}</td>
+                    <td><span class="bd ${statusMap[x.status] || ''}">${x.status}</span></td>
+                    <td>${x.observacao || ''}</td>
+                    <td>${new Date(x.updated_at).toLocaleString('pt-BR')}</td>
+                    <td>
+                        <button class="bs bdo" onclick="editAcesso(${x.id})">Editar</button>
+                        <button class="bs bdr" onclick="delAcesso(${x.id},'Acesso ${x.id}')">Excluir</button>
+                    </td>
+                </tr>
+            `).join('') || `<tr><td colspan="8" align="center">Nenhum acesso encontrado.</td></tr>`;
+
+            renderPagination('acessos-pagination', 'acessos', data.length, renderAcessos);
+        }
+
+        /* ══════════════════════════════════════
+           PREENCHER SELECTS
+           ══════════════════════════════════════ */
+        function fillSelects() {
+            const selectIds = ['i-at', 'i-ct', 'i-xt', 'f-at', 'f-ct', 'f-xt'];
+            selectIds.forEach(id => {
+                const select = document.getElementById(id);
+                if (select) {
+                    const selectedValue = select.value; // Keep current value
+                    select.innerHTML = '';
+                    if (id.startsWith('f-')) { // Filter selects get "Todas" option
+                        select.insertAdjacentHTML('beforeend', '<option value="">Todas</option>');
+                    } else { // Form selects get "Selecione"
+                         select.insertAdjacentHTML('beforeend', '<option value="">Selecione</option>');
+                    }
+                    torres.forEach(t => {
+                        select.insertAdjacentHTML('beforeend', `<option value="${t.id}">${t.nome}</option>`);
+                    });
+                    select.value = selectedValue; // Restore current value
+                }
+            });
+
+            const selectAnalistas = document.getElementById('i-xa');
+            if (selectAnalistas) {
+                const selectedValue = selectAnalistas.value;
+                selectAnalistas.innerHTML = '<option value="">Selecione</option>';
+                analistas.forEach(a => {
+                    selectAnalistas.insertAdjacentHTML('beforeend', `<option value="${a.id}">${a.nome}</option>`);
+                });
+                selectAnalistas.value = selectedValue;
+            }
+
+            const selectClientes = document.getElementById('i-xc');
+            if (selectClientes) {
+                const selectedValue = selectClientes.value;
+                selectClientes.innerHTML = '<option value="">Selecione</option>';
+                clientes.forEach(c => {
+                    selectClientes.insertAdjacentHTML('beforeend', `<option value="${c.id}">${c.nome}</option>`);
+                });
+                selectClientes.value = selectedValue;
+            }
+        }
+
+        /* ══════════════════════════════════════
+           CRUD - TORRES
+           ══════════════════════════════════════ */
+        async function saveTorre(event) {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            showLoadingButton(btn);
+
+            const nome = document.getElementById('i-trn').value;
+            if (!nome) { toast('Nome da torre é obrigatório.', 'er'); hideLoadingButton(btn, originalText); return; }
+
+            try {
+                let data;
+                if (editingId.torre) {
+                    data = await api(`/torres?id=eq.${editingId.torre}`, 'PATCH', { nome });
+                    toast('Torre atualizada com sucesso!', 'ok');
+                } else {
+                    data = await api('/torres', 'POST', { nome });
+                    toast('Torre cadastrada com sucesso!', 'ok');
+                }
+                document.getElementById('i-trn').value = '';
+                editingId.torre = null;
+                document.getElementById('torre-form-title').textContent = '➕ Cadastrar Torre';
+                btn.textContent = 'Cadastrar';
+                btn.onclick = (e) => saveTorre(e); // Reatribui onclick para o modo cadastro
+                document.getElementById('torre-btn-container').innerHTML = `<button class="btn bp" onclick="saveTorre(event)">Cadastrar</button>`;
+                
+                await loadAll(); // Recarrega tudo para atualizar selects e dashboard
+            } catch (e) {
+                toast('Erro ao salvar torre: ' + e.message, 'er');
+                console.error(e);
+            } finally {
+                 hideLoadingButton(btn, originalText);
+            }
+        }
+
+        function editTorre(id) {
+            const torre = torres.find(t => t.id === id);
+            if (torre) {
+                document.getElementById('i-trn').value = torre.nome;
+                editingId.torre = id;
+                document.getElementById('torre-form-title').textContent = `✏️ Editar Torre: ${torre.nome}`;
+                const btnContainer = document.getElementById('torre-btn-container');
+                btnContainer.innerHTML = `
+                    <button class="btn bdo" onclick="saveTorre(event)">Salvar Alterações</button>
+                    <button class="btn" style="background:#666;color:#fff" onclick="cancelEditTorre()">Cancelar</button>
+                `;
+            }
+        }
+
+        function cancelEditTorre() {
+            document.getElementById('i-trn').value = '';
+            editingId.torre = null;
+            document.getElementById('torre-form-title').textContent = '➕ Cadastrar Torre';
+            document.getElementById('torre-btn-container').innerHTML = `<button class="btn bp" onclick="saveTorre(event)">Cadastrar</button>`;
+        }
+
+        function delTorre(id, nome) {
+            modalShow(`Deseja realmente excluir a torre "${nome}"?`, async () => {
+                try {
+                    await api(`/torres?id=eq.${id}`, 'DELETE');
+                    toast('Torre excluída com sucesso!', 'ok');
+                    await loadAll();
+                } catch (e) {
+                    toast('Erro ao excluir torre: ' + e.message, 'er');
+                    console.error(e);
+                }
+            });
+        }
+        
+        /* ══════════════════════════════════════
+           CRUD - ANALISTAS
+           ══════════════════════════════════════ */
+        async function saveAnalista(event) {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            showLoadingButton(btn);
+
+            const nome = document.getElementById('i-an').value;
+            const torre_id = document.getElementById('i-at').value;
+            if (!nome || !torre_id) { toast('Nome e torre do analista são obrigatórios.', 'er'); hideLoadingButton(btn, originalText); return; }
+
+            try {
+                let data;
+                const payload = { nome, torre_id };
+                if (editingId.analista) {
+                    data = await api(`/analistas?id=eq.${editingId.analista}`, 'PATCH', payload);
+                    toast('Analista atualizado com sucesso!', 'ok');
+                } else {
+                    data = await api('/analistas', 'POST', payload);
+                    toast('Analista cadastrado com sucesso!', 'ok');
+                }
+                document.getElementById('i-an').value = '';
+                document.getElementById('i-at').value = '';
+                editingId.analista = null;
+                document.getElementById('analista-form-title').textContent = '➕ Cadastrar Analista';
+                document.getElementById('analista-btn-container').innerHTML = `<button class="btn bp" onclick="saveAnalista(event)">Cadastrar</button>`;
+                await loadAll();
+            } catch (e) {
+                toast('Erro ao salvar analista: ' + e.message, 'er');
+                console.error(e);
+            } finally {
+                hideLoadingButton(btn, originalText);
+            }
+        }
+
+        function editAnalista(id) {
+            const analista = analistas.find(a => a.id === id);
+            if (analista) {
+                document.getElementById('i-an').value = analista.nome;
+                document.getElementById('i-at').value = analista.torre_id || '';
+                editingId.analista = id;
+                document.getElementById('analista-form-title').textContent = `✏️ Editar Analista: ${analista.nome}`;
+                const btnContainer = document.getElementById('analista-btn-container');
+                btnContainer.innerHTML = `
+                    <button class="btn bdo" onclick="saveAnalista(event)">Salvar Alterações</button>
+                    <button class="btn" style="background:#666;color:#fff" onclick="cancelEditAnalista()">Cancelar</button>
+                `;
+            }
+        }
+
+        function cancelEditAnalista() {
+            document.getElementById('i-an').value = '';
+            document.getElementById('i-at').value = '';
+            editingId.analista = null;
+            document.getElementById('analista-form-title').textContent = '➕ Cadastrar Analista';
+            document.getElementById('analista-btn-container').innerHTML = `<button class="btn bp" onclick="saveAnalista(event)">Cadastrar</button>`;
+        }
+
+        function delAnalista(id, nome) {
+            modalShow(`Deseja realmente excluir o analista "${nome}"?`, async () => {
+                try {
+                    await api(`/analistas?id=eq.${id}`, 'DELETE');
+                    toast('Analista excluído com sucesso!', 'ok');
+                    await loadAll();
+                } catch (e) {
+                    toast('Erro ao excluir analista: ' + e.message, 'er');
+                    console.error(e);
+                }
+            });
+        }
+
+        /* ══════════════════════════════════════
+           CRUD - CLIENTES
+           ══════════════════════════════════════ */
+        async function saveCliente(event) {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            showLoadingButton(btn);
+
+            const nome = document.getElementById('i-cn').value;
+            const torre_id = document.getElementById('i-ct').value;
+            if (!nome || !torre_id) { toast('Nome e torre do cliente são obrigatórios.', 'er'); hideLoadingButton(btn, originalText); return; }
+
+            try {
+                let data;
+                const payload = { nome, torre_id };
+                if (editingId.cliente) {
+                    data = await api(`/clientes?id=eq.${editingId.cliente}`, 'PATCH', payload);
+                    toast('Cliente atualizado com sucesso!', 'ok');
+                } else {
+                    data = await api('/clientes', 'POST', payload);
+                    toast('Cliente cadastrado com sucesso!', 'ok');
+                }
+                document.getElementById('i-cn').value = '';
+                document.getElementById('i-ct').value = '';
+                editingId.cliente = null;
+                document.getElementById('cliente-form-title').textContent = '🏢 Cadastrar Cliente';
+                document.getElementById('cliente-btn-container').innerHTML = `<button class="btn bp" onclick="saveCliente(event)">Cadastrar</button>`;
+                await loadAll();
+            } catch (e) {
+                toast('Erro ao salvar cliente: ' + e.message, 'er');
+                console.error(e);
+            } finally {
+                hideLoadingButton(btn, originalText);
+            }
+        }
+
+        function editCliente(id) {
+            const cliente = clientes.find(c => c.id === id);
+            if (cliente) {
+                document.getElementById('i-cn').value = cliente.nome;
+                document.getElementById('i-ct').value = cliente.torre_id || '';
+                editingId.cliente = id;
+                document.getElementById('cliente-form-title').textContent = `✏️ Editar Cliente: ${cliente.nome}`;
+                const btnContainer = document.getElementById('cliente-btn-container');
+                btnContainer.innerHTML = `
+                    <button class="btn bdo" onclick="saveCliente(event)">Salvar Alterações</button>
+                    <button class="btn" style="background:#666;color:#fff" onclick="cancelEditCliente()">Cancelar</button>
+                `;
+            }
+        }
+
+        function cancelEditCliente() {
+            document.getElementById('i-cn').value = '';
+            document.getElementById('i-ct').value = '';
+            editingId.cliente = null;
+            document.getElementById('cliente-form-title').textContent = '🏢 Cadastrar Cliente';
+            document.getElementById('cliente-btn-container').innerHTML = `<button class="btn bp" onclick="saveCliente(event)">Cadastrar</button>`;
+        }
+
+        function delCliente(id, nome) {
+            modalShow(`Deseja realmente excluir o cliente "${nome}"?`, async () => {
+                try {
+                    await api(`/clientes?id=eq.${id}`, 'DELETE');
+                    toast('Cliente excluído com sucesso!', 'ok');
+                    await loadAll();
+                } catch (e) {
+                    toast('Erro ao excluir cliente: ' + e.message, 'er');
+                    console.error(e);
+                }
+            });
+        }
+        
+        /* ══════════════════════════════════════
+           CRUD - ACESSOS
+           ══════════════════════════════════════ */
+        async function saveAcesso(event) {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            showLoadingButton(btn);
+
+            const torre_id = document.getElementById('i-xt').value;
+            const analista_id = document.getElementById('i-xa').value;
+            const cliente_id = document.getElementById('i-xc').value;
+            const status = document.getElementById('i-xs').value;
+            const observacao = document.getElementById('i-xo').value;
+
+            if (!torre_id || !analista_id || !cliente_id || !status) {
+                toast('Torre, Analista, Cliente e Status são obrigatórios.', 'er');
+                hideLoadingButton(btn, originalText);
+                return;
+            }
+
+            try {
+                let data;
+                const payload = { torre_id, analista_id, cliente_id, status, observacao };
+                if (editingId.acesso) {
+                    data = await api(`/acessos?id=eq.${editingId.acesso}`, 'PATCH', payload);
+                    toast('Acesso atualizado com sucesso!', 'ok');
+                } else {
+                    data = await api('/acessos', 'POST', payload);
+                    toast('Acesso registrado com sucesso!', 'ok');
+                }
+                document.getElementById('i-xt').value = '';
+                document.getElementById('i-xa').value = '';
+                document.getElementById('i-xc').value = '';
+                document.getElementById('i-xs').value = 'pendente';
+                document.getElementById('i-xo').value = '';
+                editingId.acesso = null;
+                document.getElementById('acesso-form-title').textContent = '🔑 Registrar Acesso';
+                document.getElementById('acesso-btn-container').innerHTML = `<button class="btn bp" onclick="saveAcesso(event)">Registrar</button>`;
+                await loadAll();
+            } catch (e) {
+                toast('Erro ao salvar acesso: ' + e.message, 'er');
+                console.error(e);
+            } finally {
+                hideLoadingButton(btn, originalText);
+            }
+        }
+
+        function editAcesso(id) {
+            const acesso = acessos.find(a => a.id === id);
+            if (acesso) {
+                document.getElementById('i-xt').value = acesso.torre_id || '';
+                document.getElementById('i-xa').value = acesso.analista_id || '';
+                document.getElementById('i-xc').value = acesso.cliente_id || '';
+                document.getElementById('i-xs').value = acesso.status || 'pendente';
+                document.getElementById('i-xo').value = acesso.observacao || '';
+                editingId.acesso = id;
+                document.getElementById('acesso-form-title').textContent = `✏️ Editar Acesso: ${acesso.id}`;
+                const btnContainer = document.getElementById('acesso-btn-container');
+                btnContainer.innerHTML = `
+                    <button class="btn bdo" onclick="saveAcesso(event)">Salvar Alterações</button>
+                    <button class="btn" style="background:#666;color:#fff" onclick="cancelEditAcesso()">Cancelar</button>
+                `;
+            }
+        }
+
+        function cancelEditAcesso() {
+            document.getElementById('i-xt').value = '';
+            document.getElementById('i-xa').value = '';
+            document.getElementById('i-xc').value = '';
+            document.getElementById('i-xs').value = 'pendente';
+            document.getElementById('i-xo').value = '';
+            editingId.acesso = null;
+            document.getElementById('acesso-form-title').textContent = '🔑 Registrar Acesso';
+            document.getElementById('acesso-btn-container').innerHTML = `<button class="btn bp" onclick="saveAcesso(event)">Registrar</button>`;
+        }
+
+        function delAcesso(id, nome) {
+            modalShow(`Deseja realmente excluir o ${nome}?`, async () => {
+                try {
+                    await api(`/acessos?id=eq.${id}`, 'DELETE');
+                    toast('Acesso excluído com sucesso!', 'ok');
+                    await loadAll();
+                } catch (e) {
+                    toast('Erro ao excluir acesso: ' + e.message, 'er');
+                    console.error(e);
+                }
+            });
+        }
+
+        /* ══════════════════════════════════════
+           EXPORTAÇÃO DE DADOS
+           ══════════════════════════════════════ */
+        function exportData(type, format) {
+            let dataToExport = [];
+            let filename = '';
+            let headers = [];
+
+            switch (type) {
+                case 'dashboard':
+                    filename = 'resumo_dashboard';
+                    headers = ['Torre', 'Contratos', 'Analistas', 'Liberados', 'Pendentes', '% Lib.'];
+                    torres.forEach(torre => {
+                        const contratosCount = clientes.filter(c => c.torre_id === torre.id).length;
+                        const analistasCount = analistas.filter(a => a.torre_id === torre.id).length;
+                        const acessosTorre = acessos.filter(a => a.torre_id === torre.id);
+                        const liberadosCount = acessosTorre.filter(a => a.status === 'liberado').length;
+                        const pendentesCount = acessosTorre.filter(a => a.status === 'pendente').length;
+                        const totalAcessos = acessosTorre.length;
+                        const percentLib = totalAcessos > 0 ? ((liberadosCount / totalAcessos) * 100).toFixed(0) : 0;
+                        dataToExport.push([torre.nome, contratosCount, analistasCount, liberadosCount, pendentesCount, `${percentLib}%`]);
+                    });
+                    break;
+                case 'analistas':
+                    filename = 'analistas';
+                    headers = ['ID', 'Nome', 'Torre'];
+                    analistas.forEach(a => dataToExport.push([a.id, a.nome, a.torres ? a.torres.nome : 'N/A']));
+                    break;
+                case 'clientes':
+                    filename = 'clientes';
+                    headers = ['ID', 'Nome', 'Torre'];
+                    clientes.forEach(c => dataToExport.push([c.id, c.nome, c.torres ? c.torres.nome : 'N/A']));
+                    break;
+                case 'acessos':
+                    filename = 'acessos';
+                    headers = ['ID', 'Torre', 'Analista', 'Cliente', 'Status', 'Observação', 'Atualizado em'];
+                    acessos.forEach(x => dataToExport.push([
+                        x.id,
+                        x.torres ? x.torres.nome : 'N/A',
+                        x.analistas ? x.analistas.nome : 'N/A',
+                        x.clientes ? x.clientes.nome : 'N/A',
+                        x.status,
+                        x.observacao || '',
+                        new Date(x.updated_at).toLocaleString('pt-BR')
+                    ]));
+                    break;
+                case 'torres': // Added for torres page export
+                    filename = 'torres';
+                    headers = ['ID', 'Nome'];
+                    torres.forEach(t => dataToExport.push([t.id, t.nome]));
+                    break;
+            }
+
+            switch (format) {
+                case 'csv':
+                    exportCSV(headers, dataToExport, filename);
+                    break;
+                case 'excel':
+                    exportExcel(headers, dataToExport, filename);
+                    break;
+                case 'txt':
+                    exportTXT(headers, dataToExport, filename);
+                    break;
+                case 'pdf':
+                    exportPDF(headers, dataToExport, filename);
+                    break;
+            }
+            toast(`Dados de ${type} exportados para ${format.toUpperCase()}!`, 'ok');
+        }
+
+        function exportCSV(headers, data, filename) {
+            let csvContent = headers.join(';') + '\n';
+            data.forEach(row => {
+                csvContent += row.map(item => `"${String(item).replace(/"/g, '""')}"`).join(';') + '\n';
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename + '.csv';
+            link.click();
+        }
+
+        function exportExcel(headers, data, filename) {
+            const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, filename);
+            XLSX.writeFile(wb, filename + '.xlsx');
+        }
+
+        function exportTXT(headers, data, filename) {
+            let txtContent = headers.join('\t') + '\n';
+            data.forEach(row => {
+                txtContent += row.join('\t') + '\n';
+            });
+            const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename + '.txt';
+            link.click();
+        }
+
+        function exportPDF(headers, data, filename) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.autoTable({
+                head: [headers],
+                body: data,
+                startY: 10,
+                styles: { fontSize: 8, cellPadding: 2 },
+                headStyles: { fillColor: [191, 4, 17], textColor: 255 },
+                margin: { top: 10 }
+            });
+            doc.save(filename + '.pdf');
+        }
+
+    </script>
 </body>
 </html>
