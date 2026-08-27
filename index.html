@@ -90,7 +90,7 @@ tbody tr:hover{background:#fff5f5}
 
 <div class="nav">
   <h1>🔐 Gestão de Acessos — Torres</h1>
-  <nav id="navbtns">
+  <nav>
     <button class="act" data-p="dashboard" onclick="go(this)">📊 Dashboard</button>
     <button data-p="analistas" onclick="go(this)">👤 Analistas</button>
     <button data-p="acessos" onclick="go(this)">🔑 Acessos</button>
@@ -189,7 +189,7 @@ tbody tr:hover{background:#fff5f5}
     <div class="fg"><label>Status</label><select id="f-xs" onchange="renderAcessos()"><option value="">Todos</option><option value="liberado">Liberado</option><option value="pendente">Pendente</option><option value="em_validacao">Em Validação</option></select></div>
     <div class="fg"><label>Buscar</label><input id="f-xb" placeholder="Analista ou cliente..." oninput="renderAcessos()"></div>
   </div>
-  <div class="tw"><table><thead><tr><th>Analista</th><th>Torre</th><th>Cliente</th><th>Status</th><th>Obs</th><th>Ações</th></tr></thead><tbody id="xtb"></tbody></table></div>
+  <div class="tw"><table><thead><tr><th>Analista</th><th>Torre</th><th>Cliente</th><th>Status</th><th>Obs</th><th>Atualizado</th><th>Ações</th></tr></thead><tbody id="xtb"></tbody></table></div>
 </div>
 
 <!-- CLIENTES -->
@@ -230,7 +230,7 @@ tbody tr:hover{background:#fff5f5}
     <div class="cfg-row">
       <label>📩 Destinatário: <code>carlos.pessotti@service.com.br</code></label>
     </div>
-    <p style="font-size:.75rem;color:#999;margin-top:8px;">Pendências são verificadas seg–sex. Finais de semana não contam.</p>
+    <p style="font-size:.75rem;color:#999;margin-top:8px;">Pendências verificadas seg–sex ao abrir o sistema. Limite: 200 e-mails/mês (EmailJS free).</p>
   </div>
   <div class="notif-card lib">
     <h3>✅ Últimas Liberações Notificadas</h3>
@@ -242,33 +242,28 @@ tbody tr:hover{background:#fff5f5}
   </div>
 </div>
 
-</div>
-
-javascript:
-
+</div><!-- /wrap -->
 
 <script>
 /* ═══════════════════════════════════════
-   CONFIG SUPABASE + EMAILJS
+   CONFIG
    ═══════════════════════════════════════ */
 const SB='https://mwwlimmkiphwdeleewzd.supabase.co/rest/v1';
 const AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13d2xpbW1raXBod2RlbGVld3pkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTM2MTYyMDMsImV4cCI6MjA2OTE5MjIwM30.R5KVB1G4kLttC2miVnEse5hk7BQNP0E8t0buACOpZOg';
 const HD={'apikey':AK,'Authorization':'Bearer '+AK,'Content-Type':'application/json','Prefer':'return=representation'};
-
-const EJS_PK='iU9eUIjC9pv_1RRco';
 const EJS_SVC='service_torres';
 const EJS_TPL_LIB='acesso_liberado_service';
 const EJS_TPL_PEND='acesso_pendente_service';
+const DEST_EMAIL='carlos.pessotti@service.com.br';
 const SYSTEM_URL='https://heartfelt-elf-35a866.netlify.app/';
+emailjs.init('iU9eUIjC9pv_1RRco');
 
-emailjs.init(EJS_PK);
-
-let torres=[],analistas=[],clientes=[],acessos=[];
-let charts={};
-let modalCb=null;
+/* Estado */
+let torres=[],analistas=[],clientes=[],acessos=[],charts={},modalCb=null;
 let notifLog=JSON.parse(localStorage.getItem('notifLog')||'{"lib":[],"pend":[]}');
+let notifCfg=JSON.parse(localStorage.getItem('notifCfg')||'{"lib":true,"pend":true,"dias":4}');
 
-/* ═══ NAVEGAÇÃO ═══ */
+/* ═══ NAV ═══ */
 function go(b){document.querySelectorAll('.nav nav button').forEach(x=>x.classList.remove('act'));b.classList.add('act');document.querySelectorAll('.pg').forEach(p=>p.classList.remove('act'));document.getElementById('pg-'+b.dataset.p).classList.add('act');if(b.dataset.p==='notificacoes')renderNotifLogs();}
 
 /* ═══ TOAST ═══ */
@@ -279,105 +274,32 @@ function modalShow(msg,cb){document.getElementById('modal-msg').textContent=msg;
 function modalYes(){document.getElementById('modal').classList.remove('show');if(modalCb)modalCb();}
 function modalNo(){document.getElementById('modal').classList.remove('show');modalCb=null;}
 
-/* ═══ SUPABASE FETCH ═══ */
+/* ═══ SUPABASE ═══ */
 async function sf(ep,opt={}){const r=await fetch(SB+ep,{headers:HD,...opt});if(!r.ok)throw new Error(r.statusText);const t=await r.text();return t?JSON.parse(t):[];}
 
-/* ═══ CARREGAR DADOS ═══ */
+/* ═══ LOAD ═══ */
 async function loadAll(){
   try{
-    [torres,analistas,clientes,acessos]=await Promise.all([sf('/torres?select=*'),sf('/analistas?select=*'),sf('/clientes?select=*'),sf('/acessos?select=*')]);
+    [torres,analistas,clientes,acessos]=await Promise.all([sf('/torres?select=*&order=nome'),sf('/analistas?select=*&order=nome'),sf('/clientes?select=*&order=nome'),sf('/acessos?select=*&order=updated_at.desc')]);
     document.getElementById('sdot').className='sd';document.getElementById('stxt').textContent='Sync ativo';
-    renderAll();
-    checkPendNotif();
-  }catch(e){document.getElementById('sdot').className='sd sdr';document.getElementById('stxt').textContent='Erro: '+e.message;toast('Erro ao carregar dados','er');}
+    popSel();renderAll();checkPendencias();
+  }catch(e){document.getElementById('sdot').className='sd sdr';document.getElementById('stxt').textContent='Erro';toast('Erro ao carregar: '+e.message,'er');}
 }
 
-function tNome(id){return(torres.find(t=>t.id==id)||{}).nome||'?';}
+/* Helpers */
+function tNome(id){return(torres.find(t=>t.id==id)||{}).nome||'—';}
 function aNome(id){return(analistas.find(a=>a.id==id)||{}).nome||'?';}
 function cNome(id){return(clientes.find(c=>c.id==id)||{}).nome||'?';}
 function aTorre(id){return(analistas.find(a=>a.id==id)||{}).torre_id||0;}
 
-/* ═══ POPULATE SELECTS ═══ */
+/* ═══ SELECTS ═══ */
 function popSel(){
-  const sels=['i-at','i-ct','i-xt','f-at','f-ct','f-xt'];
-  sels.forEach(id=>{const s=document.getElementById(id);if(!s)return;const v=s.value;const isF=id.startsWith('f');s.innerHTML=isF?'<option value="">Todas</option>':'<option value="">Selecione...</option>';torres.forEach(t=>{s.innerHTML+=`<option value="${t.id}">${t.nome}</option>`;});s.value=v;});
-}
-
-/* ═══ RENDER ALL ═══ */
-function renderAll(){popSel();renderDash();renderAnalistas();renderClientes();renderAcessos();}
-
-/* ═══ DASHBOARD ═══ */
-function renderDash(){
-  const lib=acessos.filter(a=>a.status==='liberado').length;
-  const pend=acessos.filter(a=>a.status==='pendente').length;
-  document.getElementById('k1').textContent=torres.length;
-  document.getElementById('k2').textContent=analistas.length;
-  document.getElementById('k3').textContent=clientes.length;
-  document.getElementById('k4').textContent=lib;
-  document.getElementById('k5').textContent=pend;
-
-  const ds=torres.map(t=>{
-    const ta=analistas.filter(a=>a.torre_id==t.id);
-    const tc=clientes.filter(c=>c.torre_id==t.id);
-    const aids=ta.map(a=>a.id);
-    const tl=acessos.filter(a=>aids.includes(a.analista_id)&&a.status==='liberado').length;
-    const tp=acessos.filter(a=>aids.includes(a.analista_id)&&a.status==='pendente').length;
-    const pct=(tl+tp)>0?Math.round(tl/(tl+tp)*100):0;
-    return{nome:t.nome,an:ta.length,cl:tc.length,lib:tl,pend:tp,pct};
+  ['i-at','i-ct','i-xt','f-at','f-ct','f-xt'].forEach(id=>{
+    const s=document.getElementById(id);if(!s)return;const v=s.value;
+    s.innerHTML=id.startsWith('f')?'<option value="">Todas</option>':'<option value="">Selecione...</option>';
+    torres.forEach(t=>{s.innerHTML+=`<option value="${t.id}">${t.nome}</option>`;});s.value=v;
   });
-
-  // Tabela resumo
-  const tb=document.getElementById('dtb');
-  tb.innerHTML=ds.map(d=>`<tr><td>${d.nome}</td><td>${d.cl}</td><td>${d.an}</td><td>${d.lib}</td><td>${d.pend}</td><td><strong>${d.pct}%</strong></td></tr>`).join('');
-
-  // Charts
-  const lbls=ds.map(d=>d.nome.replace('BR ',''));
-  function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg);}
-
-  mk('c1',{type:'bar',data:{labels:lbls,datasets:[{label:'Analistas',data:ds.map(d=>d.an),backgroundColor:'#BF0411'},{label:'Liberados',data:ds.map(d=>d.lib),backgroundColor:'#2ecc71'},{label:'Contratos',data:ds.map(d=>d.cl),backgroundColor:'#3498db'}]},options:{responsive:true,scales:{y:{beginAtZero:true}},plugins:{legend:{position:'bottom'}}}});
-  mk('c2',{type:'bar',data:{labels:lbls,datasets:[{label:'Pendentes',data:ds.map(d=>d.pend),backgroundColor:'#BF0411'}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}}}});
-  mk('c3',{type:'bar',data:{labels:lbls,datasets:[{label:'% Liberados',data:ds.map(d=>d.pct),backgroundColor:'#2ecc71'}]},options:{responsive:true,scales:{y:{beginAtZero:true,max:100}},plugins:{legend:{display:false}}}});
-
-  // Top 10 clientes pendências
-  const cp={};
-  acessos.filter(a=>a.status==='pendente').forEach(a=>{const n=cNome(a.cliente_id);cp[n]=(cp[n]||0)+1;});
-  const top=Object.entries(cp).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  mk('c4',{type:'bar',data:{labels:top.map(t=>t[0]),datasets:[{label:'Pendências',data:top.map(t=>t[1]),backgroundColor:'#e67e22'}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}}}});
 }
-
-/* ═══ ANALISTAS ═══ */
-function renderAnalistas(){
-  const ft=document.getElementById('f-at').value;
-  const fn=document.getElementById('f-an').value.toLowerCase();
-  let d=analistas;
-  if(ft)d=d.filter(a=>a.torre_id==ft);
-  if(fn)d=d.filter(a=>a.nome.toLowerCase().includes(fn));
-  document.getElementById('atb').innerHTML=d.map(a=>`<tr><td>${a.id}</td><td>${a.nome}</td><td>${tNome(a.torre_id)}</td><td><button class="bs bdr" onclick="delAnalista(${a.id},'${a.nome.replace(/'/g,"\\'")}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#999;">Nenhum analista</td></tr>';
-}
-async function addAnalista(){
-  const n=document.getElementById('i-an').value.trim();const t=document.getElementById('i-at').value;
-  if(!n||!t){toast('Preencha nome e torre','er');return;}
-  try{await sf('/analistas',{method:'POST',body:JSON.stringify({nome:n,torre_id:+t})});toast('Analista cadastrado!');document.getElementById('i-an').value='';await loadAll();}catch(e){toast('Erro: '+e.message,'er');}
-}
-function delAnalista(id,nome){modalShow(`Excluir analista "${nome}"?`,async()=>{try{await sf('/analistas?id=eq.'+id,{method:'DELETE'});toast('Analista excluído!');await loadAll();}catch(e){toast('Erro: '+e.message,'er');}});}
-
-/* ═══ CLIENTES ═══ */
-function renderClientes(){
-  const ft=document.getElementById('f-ct').value;
-  const fn=document.getElementById('f-cn').value.toLowerCase();
-  let d=clientes;
-  if(ft)d=d.filter(c=>c.torre_id==ft);
-  if(fn)d=d.filter(c=>c.nome.toLowerCase().includes(fn));
-  document.getElementById('ctb').innerHTML=d.map(c=>`<tr><td>${c.id}</td><td>${c.nome}</td><td>${tNome(c.torre_id)}</td><td><button class="bs bdr" onclick="delCliente(${c.id},'${c.nome.replace(/'/g,"\\'")}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#999;">Nenhum cliente</td></tr>';
-}
-async function addCliente(){
-  const n=document.getElementById('i-cn').value.trim();const t=document.getElementById('i-ct').value;
-  if(!n||!t){toast('Preencha nome e torre','er');return;}
-  try{await sf('/clientes',{method:'POST',body:JSON.stringify({nome:n,torre_id:+t})});toast('Cliente cadastrado!');document.getElementById('i-cn').value='';await loadAll();}catch(e){toast('Erro: '+e.message,'er');}
-}
-function delCliente(id,nome){modalShow(`Excluir cliente "${nome}"?`,async()=>{try{await sf('/clientes?id=eq.'+id,{method:'DELETE'});toast('Cliente excluído!');await loadAll();}catch(e){toast('Erro: '+e.message,'er');}});}
-
-/* ═══ ACESSOS ═══ */
 function onXTorre(){
   const t=document.getElementById('i-xt').value;
   const sa=document.getElementById('i-xa');const sc=document.getElementById('i-xc');
@@ -386,266 +308,65 @@ function onXTorre(){
   analistas.filter(a=>a.torre_id==t).forEach(a=>{sa.innerHTML+=`<option value="${a.id}">${a.nome}</option>`;});
   clientes.filter(c=>c.torre_id==t).forEach(c=>{sc.innerHTML+=`<option value="${c.id}">${c.nome}</option>`;});
 }
-function renderAcessos(){
-  const ft=document.getElementById('f-xt').value;
-  const fs=document.getElementById('f-xs').value;
-  const fb=document.getElementById('f-xb').value.toLowerCase();
-  let d=acessos;
-  if(ft)d=d.filter(a=>aTorre(a.analista_id)==ft);
-  if(fs)d=d.filter(a=>a.status===fs);
-  if(fb)d=d.filter(a=>aNome(a.analista_id).toLowerCase().includes(fb)||cNome(a.cliente_id).toLowerCase().includes(fb));
-  const stb={liberado:'<span class="bd bg">Liberado</span>',pendente:'<span class="bd br">Pendente</span>',em_validacao:'<span class="bd bo">Validação</span>'};
-  document.getElementById('xtb').innerHTML=d.map(a=>`<tr><td>${aNome(a.analista_id)}</td><td>${tNome(aTorre(a.analista_id))}</td><td>${cNome(a.cliente_id)}</td><td>${stb[a.status]||a.status}</td><td>${a.observacao||'—'}</td><td><button class="bs bdr" onclick="delAcesso(${a.id})">Excluir</button></td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:#999;">Nenhum acesso</td></tr>';
-}
-async function addAcesso(){
-  const ai=document.getElementById('i-xa').value;const ci=document.getElementById('i-xc').value;
-  const st=document.getElementById('i-xs').value;const ob=document.getElementById('i-xo').value.trim();
-  if(!ai||!ci){toast('Selecione analista e cliente','er');return;}
 
-  // Verifica se já existe
-  const exist=acessos.find(a=>a.analista_id==ai&&a.cliente_id==ci);
-  try{
-    let rec;
-    if(exist){
-      [rec]=await sf('/acessos?id=eq.'+exist.id,{method:'PATCH',body:JSON.stringify({status:st,observacao:ob,updated_at:new Date().toISOString()})});
-      toast('Acesso atualizado!');
-    }else{
-      [rec]=await sf('/acessos',{method:'POST',body:JSON.stringify({analista_id:+ai,cliente_id:+ci,status:st,observacao:ob,updated_at:new Date().toISOString()})});
-      toast('Acesso registrado!');
-    }
-    document.getElementById('i-xo').value='';
-    await loadAll();
+/* ═══ RENDER ═══ */
+function renderAll(){renderDash();renderAnalistas();renderClientes();renderAcessos();}
 
-    // Notifica liberação
-    if(st==='liberado'&&getCfg().lib){
-      sendLibEmail(rec||{analista_id:+ai,cliente_id:+ci,observacao:ob});
-    }
-  }catch(e){toast('Erro: '+e.message,'er');}
-}
-function delAcesso(id){modalShow('Excluir este acesso?',async()=>{try{await sf('/acessos?id=eq.'+id,{method:'DELETE'});toast('Acesso excluído!');await loadAll();}catch(e){toast('Erro: '+e.message,'er');}});}
-
-/* ═══ EXPORTAÇÃO ═══ */
-function getDashData(){
-  return torres.map(t=>{
+function renderDash(){
+  const tdata=torres.map(t=>{
+    const tc=clientes.filter(c=>c.torre_id==t.id).length;
     const ta=analistas.filter(a=>a.torre_id==t.id);
-    const tc=clientes.filter(c=>c.torre_id==t.id);
     const aids=ta.map(a=>a.id);
-    const tl=acessos.filter(a=>aids.includes(a.analista_id)&&a.status==='liberado').length;
-    const tp=acessos.filter(a=>aids.includes(a.analista_id)&&a.status==='pendente').length;
-    const pct=(tl+tp)>0?Math.round(tl/(tl+tp)*100):0;
-    return{Torre:t.nome,Contratos:tc.length,Analistas:ta.length,Liberados:tl,Pendentes:tp,'% Lib.':pct+'%'};
+    const tx=acessos.filter(x=>aids.includes(x.analista_id));
+    const lib=tx.filter(x=>x.status==='liberado').length;
+    const pen=tx.filter(x=>x.status==='pendente').length;
+    const total=lib+pen;
+    return{nome:t.nome,contratos:tc,analistas:ta.length,lib,pen,pct:total>0?Math.round(lib/total*100):0};
   });
-}
-function getTableData(type){
-  if(type==='analistas')return analistas.map(a=>({ID:a.id,Nome:a.nome,Torre:tNome(a.torre_id)}));
-  if(type==='clientes')return clientes.map(c=>({ID:c.id,Cliente:c.nome,Torre:tNome(c.torre_id)}));
-  if(type==='acessos')return acessos.map(a=>({Analista:aNome(a.analista_id),Torre:tNome(aTorre(a.analista_id)),Cliente:cNome(a.cliente_id),Status:a.status,Observação:a.observacao||'',Atualizado:a.updated_at?new Date(a.updated_at).toLocaleDateString('pt-BR'):''}));
-  return[];
-}
-function downloadFile(content,name,mime){
-  const b=new Blob([content],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);
-}
-function toCSV(data){
-  if(!data.length)return'';
-  const h=Object.keys(data[0]);
-  return[h.join(';'),...data.map(r=>h.map(k=>'"'+(r[k]??'')+'"').join(';'))].join('\n');
-}
-function toTXT(data,title){
-  if(!data.length)return'Sem dados.';
-  const h=Object.keys(data[0]);
-  const widths=h.map(k=>Math.max(k.length,...data.map(r=>String(r[k]??'').length)));
-  const sep=widths.map(w=>'─'.repeat(w+2)).join('┼');
-  const row=r=>h.map((k,i)=>(' '+String(r[k]??'').padEnd(widths[i])+' ')).join('│');
-  return`RELATÓRIO: ${title.toUpperCase()}\nGerado em: ${new Date().toLocaleString('pt-BR')}\n${'═'.repeat(60)}\n`+row(Object.fromEntries(h.map(k=>[k,k])))+'\n┼'+sep+'┼\n'+data.map(r=>row(r)).join('\n');
-}
-function toPDF(data,title){
-  const{jsPDF}=window.jspdf;const doc=new jsPDF();
-  doc.setFontSize(16);doc.setTextColor(191,4,17);doc.text('Gestão de Acessos — Torres',14,20);
-  doc.setFontSize(11);doc.setTextColor(60);doc.text(title,14,28);
-  doc.setFontSize(8);doc.setTextColor(150);doc.text('Gerado em: '+new Date().toLocaleString('pt-BR'),14,34);
-  if(!data.length){doc.text('Sem dados.',14,44);doc.save(title+'.pdf');return;}
-  const h=Object.keys(data[0]);
-  doc.autoTable({startY:38,head:[h],body:data.map(r=>h.map(k=>r[k]??'')),styles:{fontSize:8,cellPadding:3},headStyles:{fillColor:[191,4,17],textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[249,249,249]}});
-  doc.save(title+'.pdf');
-}
-function exportDash(fmt){
-  const d=getDashData();const title='Resumo Dashboard';
-  if(fmt==='csv'){downloadFile('\uFEFF'+toCSV(d),title+'.csv','text/csv;charset=utf-8');}
-  else if(fmt==='xlsx'){const ws=XLSX.utils.json_to_sheet(d);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dashboard');XLSX.writeFile(wb,title+'.xlsx');}
-  else if(fmt==='txt'){downloadFile(toTXT(d,title),title+'.txt','text/plain;charset=utf-8');}
-  else if(fmt==='pdf'){toPDF(d,title);}
-  toast('Exportado: '+fmt.toUpperCase());
-}
-function exportTable(type,fmt){
-  const d=getTableData(type);const title=type.charAt(0).toUpperCase()+type.slice(1);
-  if(fmt==='csv'){downloadFile('\uFEFF'+toCSV(d),title+'.csv','text/csv;charset=utf-8');}
-  else if(fmt==='xlsx'){const ws=XLSX.utils.json_to_sheet(d);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,title);XLSX.writeFile(wb,title+'.xlsx');}
-  else if(fmt==='txt'){downloadFile(toTXT(d,title),title+'.txt','text/plain;charset=utf-8');}
-  else if(fmt==='pdf'){toPDF(d,title);}
-  toast('Exportado: '+fmt.toUpperCase());
-}
-</script>
+  document.getElementById('k1').textContent=torres.length;
+  document.getElementById('k2').textContent=analistas.length;
+  document.getElementById('k3').textContent=clientes.length;
+  document.getElementById('k4').textContent=acessos.filter(x=>x.status==='liberado').length;
+  document.getElementById('k5').textContent=acessos.filter(x=>x.status==='pendente').length;
 
+  const lbls=tdata.map(t=>t.nome.replace('BR ',''));
+  const mk=(id,cfg)=>{if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg);};
 
-emailjs:
+  mk('c1',{type:'bar',data:{labels:lbls,datasets:[{label:'Analistas',data:tdata.map(t=>t.analistas),backgroundColor:'#BF0411'},{label:'Liberados',data:tdata.map(t=>t.lib),backgroundColor:'#2ecc71'},{label:'Contratos',data:tdata.map(t=>t.contratos),backgroundColor:'#3498db'}]},options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}});
+  mk('c2',{type:'bar',data:{labels:lbls,datasets:[{label:'Pendentes',data:tdata.map(t=>t.pen),backgroundColor:'#BF0411'}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
+  mk('c3',{type:'bar',data:{labels:lbls,datasets:[{label:'% Liberados',data:tdata.map(t=>t.pct),backgroundColor:'#2ecc71'}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100}}}});
 
-<script>
-/* ═══════════════════════════════════════
-   NOTIFICAÇÕES POR E-MAIL (EmailJS)
-   ═══════════════════════════════════════ */
+  const cp={};acessos.filter(a=>a.status==='pendente').forEach(a=>{const n=cNome(a.cliente_id);cp[n]=(cp[n]||0)+1;});
+  const top=Object.entries(cp).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  mk('c4',{type:'bar',data:{labels:top.map(t=>t[0]),datasets:[{label:'Pendências',data:top.map(t=>t[1]),backgroundColor:'#e67e22'}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
 
-/* Config persistente */
-function getCfg(){
-  const d=JSON.parse(localStorage.getItem('notifCfg')||'null');
-  return d||{lib:true,pend:true,dias:4};
-}
-function saveCfg(){
-  const cfg={lib:document.getElementById('cfg-lib').checked,pend:document.getElementById('cfg-pend').checked,dias:parseInt(document.getElementById('cfg-dias').value)||4};
-  localStorage.setItem('notifCfg',JSON.stringify(cfg));
-  toast('Configurações salvas!');
-}
-function loadCfg(){
-  const c=getCfg();
-  document.getElementById('cfg-lib').checked=c.lib;
-  document.getElementById('cfg-pend').checked=c.pend;
-  document.getElementById('cfg-dias').value=c.dias;
-  document.getElementById('cfg-dias-lbl').textContent=c.dias;
+  document.getElementById('dtb').innerHTML=tdata.map(t=>`<tr><td>${t.nome}</td><td>${t.contratos}</td><td>${t.analistas}</td><td>${t.lib}</td><td>${t.pen}</td><td><strong>${t.pct}%</strong></td></tr>`).join('');
 }
 
-/* Contar dias úteis entre duas datas */
-function diasUteis(from,to){
-  let count=0;const d=new Date(from);
-  while(d<to){const dow=d.getDay();if(dow!==0&&dow!==6)count++;d.setDate(d.getDate()+1);}
-  return count;
+function renderAnalistas(){
+  const ft=document.getElementById('f-at').value;const fn=document.getElementById('f-an').value.toLowerCase();
+  let d=analistas;if(ft)d=d.filter(a=>a.torre_id==ft);if(fn)d=d.filter(a=>a.nome.toLowerCase().includes(fn));
+  document.getElementById('atb').innerHTML=d.map(a=>`<tr><td>${a.id}</td><td>${a.nome}</td><td>${tNome(a.torre_id)}</td><td><button class="bs bdr" onclick="delAnalista(${a.id},'${a.nome.replace(/'/g,"\\'")}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#999">Nenhum analista</td></tr>';
 }
 
-/* Hoje é dia útil? */
-function isBusinessDay(){const dow=new Date().getDay();return dow>=1&&dow<=5;}
-
-/* ═══ E-MAIL LIBERAÇÃO ═══ */
-async function sendLibEmail(rec){
-  const an=analistas.find(a=>a.id==rec.analista_id)||{};
-  const cl=clientes.find(c=>c.id==rec.cliente_id)||{};
-  const tr=torres.find(t=>t.id==an.torre_id)||{};
-
-  // Stats da torre
-  const aids=analistas.filter(a=>a.torre_id==an.torre_id).map(a=>a.id);
-  const lib=acessos.filter(a=>aids.includes(a.analista_id)&&a.status==='liberado').length;
-  const pend=acessos.filter(a=>aids.includes(a.analista_id)&&a.status==='pendente').length;
-  const total=lib+pend;const pct=total>0?Math.round(lib/total*100):0;
-
-  const params={
-    torre:tr.nome||'—',
-    analista:an.nome||'—',
-    cliente:cl.nome||'—',
-    data:new Date().toLocaleDateString('pt-BR'),
-    observacao:rec.observacao||'Sem observação',
-    liberados:String(lib),
-    pendentes:String(pend),
-    percentual:String(pct),
-    url_sistema:SYSTEM_URL
-  };
-
-  try{
-    await emailjs.send(EJS_SVC,EJS_TPL_LIB,params);
-    toast('📧 E-mail de liberação enviado!');
-    addLog('lib',`✅ ${an.nome} → ${cl.nome} (${tr.nome})`);
-  }catch(e){
-    console.error('EmailJS erro:',e);
-    toast('Erro ao enviar e-mail','er');
-  }
+function renderClientes(){
+  const ft=document.getElementById('f-ct').value;const fn=document.getElementById('f-cn').value.toLowerCase();
+  let d=clientes;if(ft)d=d.filter(c=>c.torre_id==ft);if(fn)d=d.filter(c=>c.nome.toLowerCase().includes(fn));
+  document.getElementById('ctb').innerHTML=d.map(c=>`<tr><td>${c.id}</td><td>${c.nome}</td><td>${tNome(c.torre_id)}</td><td><button class="bs bdr" onclick="delCliente(${c.id},'${c.nome.replace(/'/g,"\\'")}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#999">Nenhum cliente</td></tr>';
 }
 
-/* ═══ E-MAIL PENDÊNCIA ═══ */
-async function sendPendEmail(acesso,dias){
-  const an=analistas.find(a=>a.id==acesso.analista_id)||{};
-  const cl=clientes.find(c=>c.id==acesso.cliente_id)||{};
-  const tr=torres.find(t=>t.id==an.torre_id)||{};
-
-  const params={
-    torre:tr.nome||'—',
-    analista:an.nome||'—',
-    cliente:cl.nome||'—',
-    dias:String(dias),
-    data_inicio:acesso.updated_at?new Date(acesso.updated_at).toLocaleDateString('pt-BR'):'—',
-    observacao:acesso.observacao||'Sem observação',
-    url_sistema:SYSTEM_URL
-  };
-
-  try{
-    await emailjs.send(EJS_SVC,EJS_TPL_PEND,params);
-    addLog('pend',`⏳ ${an.nome} → ${cl.nome} (${tr.nome}) — ${dias} dias úteis`);
-    return true;
-  }catch(e){
-    console.error('EmailJS erro:',e);
-    return false;
-  }
+function renderAcessos(){
+  const ft=document.getElementById('f-xt').value;const fs=document.getElementById('f-xs').value;const fb=document.getElementById('f-xb').value.toLowerCase();
+  let d=acessos.map(x=>({...x,_an:aNome(x.analista_id),_cl:cNome(x.cliente_id),_tid:aTorre(x.analista_id)}));
+  if(ft)d=d.filter(x=>x._tid==ft);if(fs)d=d.filter(x=>x.status===fs);if(fb)d=d.filter(x=>x._an.toLowerCase().includes(fb)||x._cl.toLowerCase().includes(fb));
+  const stb={liberado:'<span class="bd bg">✅ Liberado</span>',pendente:'<span class="bd br">⏳ Pendente</span>',em_validacao:'<span class="bd bo">🔍 Validação</span>'};
+  document.getElementById('xtb').innerHTML=d.map(x=>`<tr><td>${x._an}</td><td>${tNome(x._tid)}</td><td>${x._cl}</td><td>${stb[x.status]||x.status}</td><td>${x.observacao||'—'}</td><td>${x.updated_at?new Date(x.updated_at).toLocaleDateString('pt-BR'):''}</td><td><button class="bs bdr" onclick="delAcesso(${x.id})">Excluir</button></td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:#999">Nenhum acesso</td></tr>';
 }
 
-/* ═══ CHECAGEM DE PENDÊNCIAS ═══ */
-function checkPendNotif(){
-  const cfg=getCfg();
-  if(!cfg.pend)return;
-  if(!isBusinessDay())return; // só seg-sex
-
-  const now=new Date();
-  const sent=JSON.parse(localStorage.getItem('pendSent')||'{}');
-  const pending=acessos.filter(a=>a.status==='pendente');
-  let count=0;
-
-  pending.forEach(a=>{
-    if(!a.updated_at)return;
-    const du=diasUteis(new Date(a.updated_at),now);
-    if(du<cfg.dias)return; // ainda não atingiu X dias úteis
-
-    // Verifica se já notificou nesta faixa
-    const key=a.id+'_'+Math.floor(du/cfg.dias);
-    if(sent[key])return;
-
-    // Só envia se é múltiplo de X dias úteis (4, 8, 12...)
-    if(du%cfg.dias!==0)return;
-
-    sendPendEmail(a,du);
-    sent[key]=now.toISOString();
-    count++;
-  });
-
-  if(count>0){
-    localStorage.setItem('pendSent',JSON.stringify(sent));
-    toast(`📧 ${count} notificação(ões) de pendência enviada(s)!`);
-  }
-}
-
-/* ═══ LOG DE NOTIFICAÇÕES ═══ */
-function addLog(type,msg){
-  notifLog[type].unshift({msg,date:new Date().toISOString()});
-  if(notifLog[type].length>50)notifLog[type]=notifLog[type].slice(0,50);
-  localStorage.setItem('notifLog',JSON.stringify(notifLog));
-  renderNotifLogs();
-}
-function renderNotifLogs(){
-  ['lib','pend'].forEach(type=>{
-    const el=document.getElementById('log-'+type);
-    if(!notifLog[type].length){el.innerHTML='<p style="color:#999;font-size:.82rem;padding:12px;">Nenhuma notificação ainda.</p>';return;}
-    el.innerHTML=notifLog[type].map(l=>{
-      const tag=type==='lib'?'<span class="ntag tl">LIBERADO</span>':'<span class="ntag tp">PENDENTE</span>';
-      return`<div class="nl"><span class="ni">${type==='lib'?'✅':'⏳'}</span><span class="nt">${tag}${l.msg}</span><span class="nd">${new Date(l.date).toLocaleString('pt-BR')}</span></div>`;
-    }).join('');
-  });
-}
-
-/* ═══ VERIFICAÇÃO PERIÓDICA ═══ */
-// Roda a cada 4 horas enquanto a página estiver aberta
-setInterval(()=>{if(isBusinessDay())checkPendNotif();},4*60*60*1000);
-
-/* ═══ INIT ═══ */
-loadCfg();
-loadAll();
-</script>
-</body>
-</html>
-
- onchange="onXTorre()"><option value="">Selecione...</option></select></div>
+pg-acessos">
+  <div class="fc"><h3>🔑 Registrar / Atualizar Acesso</h3>
+    <div class="fr">
+      <div class="fg"><label>Torre</label><select id="i-xt" onchange="onXTorre()"><option value="">Selecione...</option></select></div>
       <div class="fg"><label>Analista</label><select id="i-xa"><option value="">Selecione torre</option></select></div>
       <div class="fg"><label>Cliente</label><select id="i-xc"><option value="">Selecione torre</option></select></div>
       <div class="fg"><label>Status</label><select id="i-xs"><option value="liberado">✅ Liberado</option><option value="pendente" selected>⏳ Pendente</option><option value="em_validacao">🔍 Em Validação</option></select></div>
@@ -707,14 +428,12 @@ loadAll();
     <div class="cfg-row">
       <label>📬 Destinatário: <code>carlos.pessotti@service.com.br</code></label>
     </div>
-    <p style="font-size:.75rem;color:#888;margin-top:8px;">* Pendências são verificadas automaticamente ao abrir o sistema (seg–sex). Limite: 200 e-mails/mês (EmailJS free).</p>
+    <p style="font-size:.75rem;color:#888;margin-top:8px;">* Pendências verificadas ao abrir o sistema (seg–sex). Limite: 200 e-mails/mês (EmailJS free).</p>
   </div>
-
   <div class="notif-card lib">
     <h3>✅ Últimos E-mails de Liberação</h3>
     <div class="nlog" id="log-lib"><p style="color:#999;font-size:.82rem;padding:12px;">Nenhuma notificação enviada ainda.</p></div>
   </div>
-
   <div class="notif-card pend">
     <h3>⏳ Últimos E-mails de Pendência</h3>
     <div class="nlog" id="log-pend"><p style="color:#999;font-size:.82rem;padding:12px;">Nenhuma notificação enviada ainda.</p></div>
@@ -724,64 +443,73 @@ loadAll();
 </div><!-- /wrap -->
 
 <script>
-// ══════════════════════════════════════
-// CONFIG SUPABASE
-// ══════════════════════════════════════
+/* ══════════════════════════════════════
+   SUPABASE CONFIG
+   ══════════════════════════════════════ */
 const SB='https://mwwlimmkiphwdeleewzd.supabase.co/rest/v1';
 const AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13d2xpbW1raXBod2RlbGVld3pkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTM2MTQ0NTYsImV4cCI6MjA2OTE5MDQ1Nn0.sG4g3MNvbJqCSQmtoEsFe_xkFOXPqp_AFhVJBnRvkuA';
 const HD={'apikey':AK,'Authorization':'Bearer '+AK,'Content-Type':'application/json','Prefer':'return=representation'};
 
-// ══════════════════════════════════════
-// CONFIG EMAILJS
-// ══════════════════════════════════════
+/* ══════════════════════════════════════
+   EMAILJS CONFIG
+   ══════════════════════════════════════ */
 const EJS_PK='iU9eUIjC9pv_1RRco';
 const EJS_SVC='service_torres';
 const EJS_TPL_LIB='acesso_liberado_service';
 const EJS_TPL_PEND='acesso_pendente_service';
 const DEST_EMAIL='carlos.pessotti@service.com.br';
 const SYSTEM_URL='https://heartfelt-elf-35a866.netlify.app/';
-
 emailjs.init(EJS_PK);
 
-// ══════════════════════════════════════
-// ESTADO GLOBAL
-// ══════════════════════════════════════
+/* ══════════════════════════════════════
+   ESTADO
+   ══════════════════════════════════════ */
 let torres=[],analistas=[],clientes=[],acessos=[];
 let charts={};
 let modalCb=null;
 let notifLog=JSON.parse(localStorage.getItem('notifLog')||'{"lib":[],"pend":[]}');
 let notifCfg=JSON.parse(localStorage.getItem('notifCfg')||'{"lib":true,"pend":true,"dias":4}');
 
-// ══════════════════════════════════════
-// NAVEGAÇÃO
-// ══════════════════════════════════════
+/* ══════════════════════════════════════
+   INIT
+   ══════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded',()=>{
+  loadCfg();
+  loadAll();
+});
+
+function loadCfg(){
+  document.getElementById('cfg-lib').checked=notifCfg.lib;
+  document.getElementById('cfg-pend').checked=notifCfg.pend;
+  document.getElementById('cfg-dias').value=notifCfg.dias;
+  document.getElementById('cfg-dias-lbl').textContent=notifCfg.dias;
+}
+function saveCfg(){
+  notifCfg.lib=document.getElementById('cfg-lib').checked;
+  notifCfg.pend=document.getElementById('cfg-pend').checked;
+  notifCfg.dias=parseInt(document.getElementById('cfg-dias').value)||4;
+  localStorage.setItem('notifCfg',JSON.stringify(notifCfg));
+  toast('Configuração salva','ok');
+}
+
+/* ══════════════════════════════════════
+   NAVEGAÇÃO / TOAST / MODAL
+   ══════════════════════════════════════ */
 function go(b){
   document.querySelectorAll('.nav nav button').forEach(x=>x.classList.remove('act'));
   b.classList.add('act');
   document.querySelectorAll('.pg').forEach(x=>x.classList.remove('act'));
   document.getElementById('pg-'+b.dataset.p).classList.add('act');
-  if(b.dataset.p==='notificacoes') renderNotifLog();
+  if(b.dataset.p==='notificacoes')renderNotifLog();
 }
-
-// ══════════════════════════════════════
-// TOAST
-// ══════════════════════════════════════
-function toast(m,t='ok'){
-  const d=document.createElement('div');d.className='tt '+t;d.textContent=m;
-  document.getElementById('toasts').appendChild(d);
-  setTimeout(()=>d.remove(),4000);
-}
-
-// ══════════════════════════════════════
-// MODAL
-// ══════════════════════════════════════
+function toast(m,t='ok'){const d=document.createElement('div');d.className='tt '+t;d.textContent=m;document.getElementById('toasts').appendChild(d);setTimeout(()=>d.remove(),4000)}
 function modalShow(msg,cb){document.getElementById('modal-msg').textContent=msg;document.getElementById('modal').classList.add('show');modalCb=cb}
 function modalYes(){document.getElementById('modal').classList.remove('show');if(modalCb)modalCb()}
 function modalNo(){document.getElementById('modal').classList.remove('show');modalCb=null}
 
-// ══════════════════════════════════════
-// FETCH SUPABASE
-// ══════════════════════════════════════
+/* ══════════════════════════════════════
+   API SUPABASE
+   ══════════════════════════════════════ */
 async function api(t,m='GET',b=null){
   const o={method:m,headers:{...HD}};
   if(b)o.body=JSON.stringify(b);
@@ -791,7 +519,6 @@ async function api(t,m='GET',b=null){
   if(m==='DELETE')return null;
   return r.json();
 }
-
 async function loadAll(){
   try{
     [torres,analistas,clientes,acessos]=await Promise.all([
@@ -800,75 +527,103 @@ async function loadAll(){
       api('/clientes?select=*&order=nome'),
       api('/acessos?select=*&order=updated_at.desc')
     ]);
-    syncOk();fillSelects();renderAll();
-    checkPendencias();
+    syncOk();fillSelects();renderAll();checkPendencias();
   }catch(e){syncFail();toast('Erro ao carregar: '+e.message,'er')}
 }
-
 function syncOk(){document.getElementById('sdot').className='sd';document.getElementById('stxt').textContent='Sync ativo'}
 function syncFail(){document.getElementById('sdot').className='sd sdr';document.getElementById('stxt').textContent='Sem conexão'}
 
-// ══════════════════════════════════════
-// SELECTS
-// ══════════════════════════════════════
+/* ══════════════════════════════════════
+   SELECTS
+   ══════════════════════════════════════ */
 function fillSelects(){
   const ss=['i-at','i-ct','i-xt','f-at','f-ct','f-xt'];
   ss.forEach(id=>{
     const s=document.getElementById(id);if(!s)return;
-    const v=s.value;
-    const isFilter=id.startsWith('f-');
-    s.innerHTML=isFilter?'<option value="">Todas</option>':'<option value="">Selecione...</option>';
+    const v=s.value;const isF=id.startsWith('f-');
+    s.innerHTML=isF?'<option value="">Todas</option>':'<option value="">Selecione...</option>';
     torres.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.nome;s.appendChild(o)});
     s.value=v;
   });
 }
-
 function onXTorre(){
   const tid=document.getElementById('i-xt').value;
-  const sa=document.getElementById('i-xa');
-  const sc=document.getElementById('i-xc');
-  sa.innerHTML='<option value="">Selecione...</option>';
-  sc.innerHTML='<option value="">Selecione...</option>';
+  const sa=document.getElementById('i-xa');const sc=document.getElementById('i-xc');
+  sa.innerHTML='<option value="">Selecione...</option>';sc.innerHTML='<option value="">Selecione...</option>';
   if(!tid)return;
   analistas.filter(a=>a.torre_id==tid).forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=a.nome;sa.appendChild(o)});
   clientes.filter(c=>c.torre_id==tid).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.nome;sc.appendChild(o)});
 }
 
-// ══════════════════════════════════════
-// RENDER
-// ══════════════════════════════════════
-function renderAll(){renderDash();renderAnalistas();renderClientes();renderAcessos()}
+/* ══════════════════════════════════════
+   HELPERS
+   ══════════════════════════════════════ */
 function tn(id){return torres.find(t=>t.id==id)?.nome||'—'}
+function renderAll(){renderDash();renderAnalistas();renderClientes();renderAcessos()}
+
+/* ══════════════════════════════════════
+   CRUD ANALISTAS
+   ══════════════════════════════════════ */
+async function addAnalista(){
+  const n=document.getElementById('i-an').value.trim();
+  const t=document.getElementById('i-at').value;
+  if(!n||!t)return toast('Preencha nome e torre','er');
+  try{
+    await api('/analistas','POST',{nome:n,torre_id:parseInt(t)});
+    document.getElementById('i-an').value='';toast('Analista cadastrado');await loadAll();
+  }catch(e){toast('Erro: '+e.message,'er')}
+}
+function delAnalista(id,nome){modalShow('Excluir analista "'+nome+'"?',async()=>{try{await api('/analistas?id=eq.'+id,'DELETE');toast('Analista excluído');await loadAll()}catch(e){toast('Erro: '+e.message,'er')}})}
 
 function renderAnalistas(){
-  const ft=document.getElementById('f-at').value;
-  const fn=document.getElementById('f-an').value.toLowerCase();
-  let d=analistas;
-  if(ft)d=d.filter(a=>a.torre_id==ft);
-  if(fn)d=d.filter(a=>a.nome.toLowerCase().includes(fn));
+  const ft=document.getElementById('f-at').value;const fn=document.getElementById('f-an').value.toLowerCase();
+  let d=analistas;if(ft)d=d.filter(a=>a.torre_id==ft);if(fn)d=d.filter(a=>a.nome.toLowerCase().includes(fn));
   document.getElementById('atb').innerHTML=d.map(a=>`<tr><td>${a.id}</td><td>${a.nome}</td><td>${tn(a.torre_id)}</td><td><button class="bs bdr" onclick="delAnalista(${a.id},'${a.nome.replace(/'/g,"\\'")}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#999">Nenhum analista</td></tr>';
 }
 
+/* ══════════════════════════════════════
+   CRUD CLIENTES
+   ══════════════════════════════════════ */
+async function addCliente(){
+  const n=document.getElementById('i-cn').value.trim();const t=document.getElementById('i-ct').value;
+  if(!n||!t)return toast('Preencha nome e torre','er');
+  try{await api('/clientes','POST',{nome:n,torre_id:parseInt(t)});document.getElementById('i-cn').value='';toast('Cliente cadastrado');await loadAll()}catch(e){toast('Erro: '+e.message,'er')}
+}
+function delCliente(id,nome){modalShow('Excluir cliente "'+nome+'"?',async()=>{try{await api('/clientes?id=eq.'+id,'DELETE');toast('Cliente excluído');await loadAll()}catch(e){toast('Erro: '+e.message,'er')}})}
+
 function renderClientes(){
-  const ft=document.getElementById('f-ct').value;
-  const fn=document.getElementById('f-cn').value.toLowerCase();
-  let d=clientes;
-  if(ft)d=d.filter(c=>c.torre_id==ft);
-  if(fn)d=d.filter(c=>c.nome.toLowerCase().includes(fn));
+  const ft=document.getElementById('f-ct').value;const fn=document.getElementById('f-cn').value.toLowerCase();
+  let d=clientes;if(ft)d=d.filter(c=>c.torre_id==ft);if(fn)d=d.filter(c=>c.nome.toLowerCase().includes(fn));
   document.getElementById('ctb').innerHTML=d.map(c=>`<tr><td>${c.id}</td><td>${c.nome}</td><td>${tn(c.torre_id)}</td><td><button class="bs bdr" onclick="delCliente(${c.id},'${c.nome.replace(/'/g,"\\'")}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#999">Nenhum cliente</td></tr>';
 }
 
+/* ══════════════════════════════════════
+   CRUD ACESSOS + E-MAIL LIBERAÇÃO
+   ══════════════════════════════════════ */
+async function addAcesso(){
+  const a=document.getElementById('i-xa').value;const c=document.getElementById('i-xc').value;
+  const s=document.getElementById('i-xs').value;const o=document.getElementById('i-xo').value.trim();
+  if(!a||!c)return toast('Selecione analista e cliente','er');
+  try{
+    const res=await api('/acessos','POST',{analista_id:parseInt(a),cliente_id:parseInt(c),status:s,observacao:o||null});
+    document.getElementById('i-xo').value='';toast('Acesso salvo');
+    // E-mail de liberação
+    if(s==='liberado'&&notifCfg.lib){
+      sendEmailLiberado(res[0]);
+    }
+    await loadAll();
+  }catch(e){toast('Erro: '+e.message,'er')}
+}
+function delAcesso(id){modalShow('Excluir este acesso?',async()=>{try{await api('/acessos?id=eq.'+id,'DELETE');toast('Acesso excluído');await loadAll()}catch(e){toast('Erro: '+e.message,'er')}})}
+
 function renderAcessos(){
-  const ft=document.getElementById('f-xt').value;
-  const fs=document.getElementById('f-xs').value;
+  const ft=document.getElementById('f-xt').value;const fs=document.getElementById('f-xs').value;
   const fn=document.getElementById('f-xn').value.toLowerCase();
   let d=acessos.map(x=>{
-    const an=analistas.find(a=>a.id==x.analista_id);
-    const cl=clientes.find(c=>c.id==x.cliente_id);
+    const an=analistas.find(a=>a.id==x.analista_id);const cl=clientes.find(c=>c.id==x.cliente_id);
     return{...x,_an:an?.nome||'?',_cl:cl?.nome||'?',_tid:an?.torre_id||0};
   });
-  if(ft)d=d.filter(x=>x._tid==ft);
-  if(fs)d=d.filter(x=>x.status===fs);
+  if(ft)d=d.filter(x=>x._tid==ft);if(fs)d=d.filter(x=>x.status===fs);
   if(fn)d=d.filter(x=>x._an.toLowerCase().includes(fn)||x._cl.toLowerCase().includes(fn));
   const bc=s=>s==='liberado'?'bg':s==='pendente'?'br':'bo';
   const bl=s=>s==='liberado'?'✅ Liberado':s==='pendente'?'⏳ Pendente':'🔍 Validação';
@@ -880,11 +635,9 @@ function renderAcessos(){
   </tr>`).join('')||'<tr><td colspan="8" style="text-align:center;color:#999">Nenhum acesso</td></tr>';
 }
 
-
-
-// ══════════════════════════════════════
-// DASHBOARD
-// ══════════════════════════════════════
+/* ══════════════════════════════════════
+   DASHBOARD
+   ══════════════════════════════════════ */
 function renderDash(){
   const tdata=torres.map(t=>{
     const tc=clientes.filter(c=>c.torre_id==t.id).length;
@@ -895,253 +648,147 @@ function renderDash(){
     const pen=tx.filter(x=>x.status==='pendente').length;
     return{nome:t.nome,contratos:tc,analistas:ta.length,lib,pen,pct:tc>0?Math.round(lib/tc*100):0};
   });
-
-  const totT=torres.length,totA=analistas.length,totC=clientes.length;
-  const totL=acessos.filter(x=>x.status==='liberado').length;
-  const totP=acessos.filter(x=>x.status==='pendente').length;
-  document.getElementById('k1').textContent=totT;
-  document.getElementById('k2').textContent=totA;
-  document.getElementById('k3').textContent=totC;
-  document.getElementById('k4').textContent=totL;
-  document.getElementById('k5').textContent=totP;
-
-  const labels=tdata.map(t=>t.nome);
-  const mkChart=(id,cfg)=>{if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)};
-
-  mkChart('c1',{type:'bar',data:{labels,datasets:[
-    {label:'Analistas',data:tdata.map(t=>t.analistas),backgroundColor:'#BF0411'},
-    {label:'Liberados',data:tdata.map(t=>t.lib),backgroundColor:'#2ecc71'},
-    {label:'Contratos',data:tdata.map(t=>t.contratos),backgroundColor:'#3498db'}
-  ]},options:{responsive:true,plugins:{legend:{position:'top'}},scales:{y:{beginAtZero:true}}}});
-
-  mkChart('c2',{type:'bar',data:{labels,datasets:[{label:'Pendentes',data:tdata.map(t=>t.pen),backgroundColor:'#BF0411'}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
-
-  mkChart('c3',{type:'bar',data:{labels,datasets:[{label:'% Liberados',data:tdata.map(t=>t.pct),backgroundColor:'#2ecc71'}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100}}}});
-
-  const cliPend=[];
-  clientes.forEach(c=>{const p=acessos.filter(x=>x.cliente_id==c.id&&x.status==='pendente').length;if(p>0)cliPend.push({nome:c.nome,p})});
-  cliPend.sort((a,b)=>b.p-a.p);
-  const top10=cliPend.slice(0,10);
-  mkChart('c4',{type:'bar',data:{labels:top10.map(c=>c.nome),datasets:[{label:'Pendentes',data:top10.map(c=>c.p),backgroundColor:'#e67e22'}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
-
-  document.getElementById('dtb').innerHTML=tdata.map(t=>`<tr><td>${t.nome}</td><td>${t.contratos}</td><td>${t.analistas}</td><td>${t.lib}</td><td>${t.pen}</td><td>${t.pct}%</td></tr>`).join('');
+  // KPIs
+  document.getElementById('k1').textContent=torres.length;
+  document.getElementById('k2').textContent=analistas.length;
+  document.getElementById('k3').textContent=clientes.length;
+  document.getElementById('k4').textContent=acessos.filter(x=>x.status==='liberado').length;
+  document.getElementById('k5').textContent=acessos.filter(x=>x.status==='pendente').length;
+  // Tabela
+  document.getElementById('dtb').innerHTML=tdata.map(r=>`<tr><td>${r.nome}</td><td>${r.contratos}</td><td>${r.analistas}</td><td>${r.lib}</td><td>${r.pen}</td><td>${r.pct}%</td></tr>`).join('');
+  // Gráficos
+  const labels=tdata.map(r=>r.nome);
+  mkChart('c1','bar',labels,[{label:'Analistas',data:tdata.map(r=>r.analistas),backgroundColor:'#3498db'},{label:'Liberados',data:tdata.map(r=>r.lib),backgroundColor:'#2ecc71'},{label:'Contratos',data:tdata.map(r=>r.contratos),backgroundColor:'#e74c3c'}]);
+  mkChart('c2','bar',labels,[{label:'Pendências',data:tdata.map(r=>r.pen),backgroundColor:'#e74c3c'}],{indexAxis:'y'});
+  mkChart('c3','bar',labels,[{label:'% Liberados',data:tdata.map(r=>r.pct),backgroundColor:'#2ecc71'}]);
+  // Top 10 clientes pendências
+  const cpend={};
+  acessos.filter(x=>x.status==='pendente').forEach(x=>{const cl=clientes.find(c=>c.id==x.cliente_id);if(cl){cpend[cl.nome]=(cpend[cl.nome]||0)+1}});
+  const top=Object.entries(cpend).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  mkChart('c4','bar',top.map(t=>t[0]),[{label:'Pendências',data:top.map(t=>t[1]),backgroundColor:'#e67e22'}],{indexAxis:'y'});
 }
 
-// ══════════════════════════════════════
-// CRUD — ANALISTAS
-// ══════════════════════════════════════
-async function addAnalista(){
-  const n=document.getElementById('i-an').value.trim();
-  const t=document.getElementById('i-at').value;
-  if(!n||!t)return toast('Preencha nome e torre','er');
-  try{await api('/analistas','POST',{nome:n,torre_id:+t});document.getElementById('i-an').value='';toast('Analista cadastrado!');loadAll()}catch(e){toast('Erro: '+e.message,'er')}
+function mkChart(id,type,labels,datasets,extraOpts={}){
+  if(charts[id])charts[id].destroy();
+  charts[id]=new Chart(document.getElementById(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{font:{size:11}}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10}},beginAtZero:true}},...extraOpts}});
 }
-function delAnalista(id,nome){modalShow(`Excluir analista "${nome}"?`,async()=>{try{await api('/analistas?id=eq.'+id,'DELETE');toast('Analista excluído');loadAll()}catch(e){toast('Erro: '+e.message,'er')}})}
 
-// ══════════════════════════════════════
-// CRUD — CLIENTES
-// ══════════════════════════════════════
-async function addCliente(){
-  const n=document.getElementById('i-cn').value.trim();
-  const t=document.getElementById('i-ct').value;
-  if(!n||!t)return toast('Preencha nome e torre','er');
-  try{await api('/clientes','POST',{nome:n,torre_id:+t});document.getElementById('i-cn').value='';toast('Cliente cadastrado!');loadAll()}catch(e){toast('Erro: '+e.message,'er')}
-}
-function delCliente(id,nome){modalShow(`Excluir cliente "${nome}"?`,async()=>{try{await api('/clientes?id=eq.'+id,'DELETE');toast('Cliente excluído');loadAll()}catch(e){toast('Erro: '+e.message,'er')}})}
-
-// ══════════════════════════════════════
-// CRUD — ACESSOS + EMAIL LIBERAÇÃO
-// ══════════════════════════════════════
-async function addAcesso(){
-  const aid=document.getElementById('i-xa').value;
-  const cid=document.getElementById('i-xc').value;
-  const st=document.getElementById('i-xs').value;
-  const obs=document.getElementById('i-xo').value.trim();
-  if(!aid||!cid)return toast('Selecione analista e cliente','er');
+/* ══════════════════════════════════════
+   E-MAIL LIBERAÇÃO
+   ══════════════════════════════════════ */
+async function sendEmailLiberado(record){
   try{
-    const res=await api('/acessos','POST',{analista_id:+aid,cliente_id:+cid,status:st,observacao:obs||null});
-    document.getElementById('i-xo').value='';
-    toast('Acesso salvo!');
-
-    // Dispara e-mail se status=liberado e config ativa
-    if(st==='liberado'&&notifCfg.lib){
-      sendEmailLiberado(res[0]||res);
-    }
-
-    loadAll();
-  }catch(e){toast('Erro: '+e.message,'er')}
-}
-function delAcesso(id){modalShow('Excluir este acesso?',async()=>{try{await api('/acessos?id=eq.'+id,'DELETE');toast('Acesso excluído');loadAll()}catch(e){toast('Erro: '+e.message,'er')}})}
-
-// ══════════════════════════════════════
-// EMAILJS — ENVIO LIBERAÇÃO
-// ══════════════════════════════════════
-async function sendEmailLiberado(acesso){
-  try{
-    const an=analistas.find(a=>a.id==acesso.analista_id);
-    const cl=clientes.find(c=>c.id==acesso.cliente_id);
-    const tr=torres.find(t=>t.id==an?.torre_id);
-
-    // Calcula resumo torre
+    const an=analistas.find(a=>a.id==record.analista_id);
+    const cl=clientes.find(c=>c.id==record.cliente_id);
+    const torre=torres.find(t=>t.id==an?.torre_id);
     const aids=analistas.filter(a=>a.torre_id==an?.torre_id).map(a=>a.id);
     const txTorre=acessos.filter(x=>aids.includes(x.analista_id));
-    const lib=txTorre.filter(x=>x.status==='liberado').length+1; // +1 inclui o atual
+    const lib=txTorre.filter(x=>x.status==='liberado').length+1;
     const pend=txTorre.filter(x=>x.status==='pendente').length;
-    const total=lib+pend;
-    const pct=total>0?Math.round(lib/total*100):0;
+    const total=lib+pend;const pct=total>0?Math.round(lib/total*100):0;
 
     await emailjs.send(EJS_SVC,EJS_TPL_LIB,{
-      torre:tr?.nome||'—',
+      torre:torre?.nome||'—',
       analista:an?.nome||'—',
       cliente:cl?.nome||'—',
       data:new Date().toLocaleDateString('pt-BR'),
-      observacao:acesso.observacao||'Sem observação',
+      observacao:record.observacao||'Sem observação',
       liberados:String(lib),
       pendentes:String(pend),
       percentual:String(pct),
       url_sistema:SYSTEM_URL,
       to_email:DEST_EMAIL
     });
-
-    addNotifLog('lib',`✅ ${an?.nome} → ${cl?.nome} (${tr?.nome})`);
-    toast('📧 E-mail de liberação enviado!');
+    addNotifLog('lib','✅ '+an?.nome+' → '+cl?.nome+' ('+torre?.nome+')');
+    toast('📧 E-mail de liberação enviado','ok');
   }catch(e){
     console.error('EmailJS erro:',e);
-    toast('E-mail falhou: '+e.text||e.message,'er');
+    toast('Erro ao enviar e-mail','er');
   }
 }
 
-// ══════════════════════════════════════
-// EMAILJS — VERIFICAÇÃO PENDÊNCIAS (4 DIAS ÚTEIS)
-// ══════════════════════════════════════
-function checkPendencias(){
-  if(!notifCfg.pend)return;
+/* ══════════════════════════════════════
+   E-MAIL PENDÊNCIAS (4 DIAS ÚTEIS)
+   ══════════════════════════════════════ */
+function isBusinessDay(){const d=new Date().getDay();return d>=1&&d<=5}
 
-  const hoje=new Date();
-  const dow=hoje.getDay();
-  // Só roda seg-sex
-  if(dow===0||dow===6)return;
-
-  // Verifica última execução
-  const lastRun=localStorage.getItem('pendLastRun');
-  const todayStr=hoje.toISOString().slice(0,10);
-  if(lastRun===todayStr)return; // Já rodou hoje
-
-  // Calcula dias úteis desde última notif ou criação
-  const lastNotif=localStorage.getItem('pendLastNotif');
-  if(lastNotif){
-    const diasUteis=calcDiasUteis(new Date(lastNotif),hoje);
-    if(diasUteis<notifCfg.dias)return; // Ainda não completou o intervalo
-  }
-
-  // Filtra acessos pendentes
-  const pendentes=acessos.filter(x=>x.status==='pendente');
-  if(pendentes.length===0)return;
-
-  localStorage.setItem('pendLastRun',todayStr);
-  localStorage.setItem('pendLastNotif',todayStr);
-
-  // Agrupa por torre e envia
-  const porTorre={};
-  pendentes.forEach(x=>{
-    const an=analistas.find(a=>a.id==x.analista_id);
-    const tid=an?.torre_id||0;
-    if(!porTorre[tid])porTorre[tid]=[];
-    porTorre[tid].push(x);
-  });
-
-  let enviados=0;
-  Object.keys(porTorre).forEach(tid=>{
-    const items=porTorre[tid];
-    items.forEach(async(x)=>{
-      const an=analistas.find(a=>a.id==x.analista_id);
-      const cl=clientes.find(c=>c.id==x.cliente_id);
-      const tr=torres.find(t=>t.id==+tid);
-
-      // Calcula dias úteis pendente
-      const criado=new Date(x.updated_at||x.created_at||Date.now());
-      const dias=calcDiasUteis(criado,hoje);
-
-      try{
-        await emailjs.send(EJS_SVC,EJS_TPL_PEND,{
-          torre:tr?.nome||'—',
-          analista:an?.nome||'—',
-          cliente:cl?.nome||'—',
-          dias:String(dias),
-          data_inicio:criado.toLocaleDateString('pt-BR'),
-          observacao:x.observacao||'Sem observação',
-          url_sistema:SYSTEM_URL,
-          to_email:DEST_EMAIL
-        });
-        enviados++;
-        addNotifLog('pend',`⏳ ${an?.nome} → ${cl?.nome} (${tr?.nome}) — ${dias}d úteis`);
-      }catch(e){console.error('Pend email erro:',e)}
-    });
-  });
-
-  setTimeout(()=>{
-    if(enviados>0)toast(`📧 ${enviados} alerta(s) de pendência enviado(s)!`);
-  },3000);
-}
-
-function calcDiasUteis(inicio,fim){
-  let count=0;
-  const d=new Date(inicio);
-  d.setHours(0,0,0,0);
-  const f=new Date(fim);
-  f.setHours(0,0,0,0);
-  while(d<f){
-    d.setDate(d.getDate()+1);
-    const dow=d.getDay();
-    if(dow!==0&&dow!==6)count++;
-  }
+function countBusinessDays(fromDate){
+  const start=new Date(fromDate);const now=new Date();
+  let count=0;const cur=new Date(start);
+  while(cur<now){const day=cur.getDay();if(day>=1&&day<=5)count++;cur.setDate(cur.getDate()+1)}
   return count;
 }
 
-// ══════════════════════════════════════
-// NOTIF LOG (localStorage)
-// ══════════════════════════════════════
-function addNotifLog(tipo,msg){
-  const entry={msg,ts:new Date().toISOString()};
-  notifLog[tipo].unshift(entry);
-  if(notifLog[tipo].length>50)notifLog[tipo]=notifLog[tipo].slice(0,50);
+async function checkPendencias(){
+  if(!notifCfg.pend)return;
+  if(!isBusinessDay())return;
+
+  const lastCheck=localStorage.getItem('lastPendCheck');
+  const today=new Date().toISOString().slice(0,10);
+  if(lastCheck===today)return; // já verificou hoje
+
+  const pendentes=acessos.filter(x=>x.status==='pendente');
+  let sent=0;
+
+  for(const p of pendentes){
+    const dias=countBusinessDays(p.updated_at);
+    if(dias>=notifCfg.dias&&dias%notifCfg.dias===0){
+      const lastSent=localStorage.getItem('pend_'+p.id);
+      if(lastSent===today)continue;
+
+      const an=analistas.find(a=>a.id==p.analista_id);
+      const cl=clientes.find(c=>c.id==p.cliente_id);
+      const torre=torres.find(t=>t.id==an?.torre_id);
+
+      try{
+        await emailjs.send(EJS_SVC,EJS_TPL_PEND,{
+          torre:torre?.nome||'—',
+          analista:an?.nome||'—',
+          cliente:cl?.nome||'—',
+          dias:String(dias),
+          data_inicio:new Date(p.updated_at).toLocaleDateString('pt-BR'),
+          observacao:p.observacao||'Sem observação',
+          url_sistema:SYSTEM_URL,
+          to_email:DEST_EMAIL
+        });
+        localStorage.setItem('pend_'+p.id,today);
+        addNotifLog('pend','⏳ '+dias+'d — '+an?.nome+' → '+cl?.nome+' ('+torre?.nome+')');
+        sent++;
+        if(sent>=5)break; // limita 5 e-mails por check (free tier)
+      }catch(e){console.error('Erro e-mail pendência:',e)}
+    }
+  }
+
+  localStorage.setItem('lastPendCheck',today);
+  if(sent>0)toast('📧 '+sent+' alerta(s) de pendência enviado(s)','in');
+}
+
+/* ══════════════════════════════════════
+   LOG DE NOTIFICAÇÕES
+   ══════════════════════════════════════ */
+function addNotifLog(type,msg){
+  const entry={msg,date:new Date().toLocaleString('pt-BR')};
+  notifLog[type].unshift(entry);
+  if(notifLog[type].length>50)notifLog[type]=notifLog[type].slice(0,50);
   localStorage.setItem('notifLog',JSON.stringify(notifLog));
 }
 
 function renderNotifLog(){
-  ['lib','pend'].forEach(tipo=>{
-    const el=document.getElementById('log-'+tipo);
-    const items=notifLog[tipo];
-    if(!items||items.length===0){
-      el.innerHTML='<p style="color:#999;font-size:.82rem;padding:12px;">Nenhuma notificação enviada ainda.</p>';
-      return;
-    }
-    el.innerHTML=items.map(i=>{
-      const dt=new Date(i.ts);
-      const tag=tipo==='lib'?'<span class="ntag tl">LIBERADO</span>':'<span class="ntag tp">PENDENTE</span>';
-      return`<div class="nl"><span class="ni">${tipo==='lib'?'✅':'⏳'}</span><div class="nt">${tag}${i.msg}</div><span class="nd">${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></div>`;
-    }).join('');
+  ['lib','pend'].forEach(type=>{
+    const el=document.getElementById('log-'+type);
+    const items=notifLog[type];
+    if(!items.length){el.innerHTML='<p style="color:#999;font-size:.82rem;padding:12px;">Nenhuma notificação enviada ainda.</p>';return}
+    el.innerHTML=items.map(i=>`<div class="nl">
+      <span class="ni">${type==='lib'?'✅':'⏳'}</span>
+      <span class="nt"><span class="ntag ${type==='lib'?'tl':'tp'}">${type==='lib'?'LIBERADO':'PENDENTE'}</span>${i.msg}</span>
+      <span class="nd">${i.date}</span>
+    </div>`).join('');
   });
 }
 
-function saveCfg(){
-  notifCfg.lib=document.getElementById('cfg-lib').checked;
-  notifCfg.pend=document.getElementById('cfg-pend').checked;
-  notifCfg.dias=parseInt(document.getElementById('cfg-dias').value)||4;
-  localStorage.setItem('notifCfg',JSON.stringify(notifCfg));
-  toast('Configurações salvas!');
-}
-
-function loadCfg(){
-  document.getElementById('cfg-lib').checked=notifCfg.lib;
-  document.getElementById('cfg-pend').checked=notifCfg.pend;
-  document.getElementById('cfg-dias').value=notifCfg.dias;
-  document.getElementById('cfg-dias-lbl').textContent=notifCfg.dias;
-}
-
-// ══════════════════════════════════════
-// EXPORTAÇÃO — DASHBOARD
-// ══════════════════════════════════════
+/* ══════════════════════════════════════
+   EXPORTAÇÃO — CSV / XLSX / TXT / PDF
+   ══════════════════════════════════════ */
 function getDashData(){
   return torres.map(t=>{
     const tc=clientes.filter(c=>c.torre_id==t.id).length;
@@ -1154,94 +801,67 @@ function getDashData(){
   });
 }
 
-function exportDash(fmt){
-  const data=getDashData();
-  const name='dashboard_torres_'+new Date().toISOString().slice(0,10);
-  if(fmt==='csv')downloadCSV(data,name);
-  else if(fmt==='xlsx')downloadXLSX(data,name);
-  else if(fmt==='txt')downloadTXT(data,name);
-  else if(fmt==='pdf')downloadPDF(data,name,'Dashboard — Resumo por Torre');
-  toast('📥 Exportado: '+fmt.toUpperCase());
-}
-
-// ══════════════════════════════════════
-// EXPORTAÇÃO — TABELAS
-// ══════════════════════════════════════
-function getTableData(tipo){
-  if(tipo==='analistas')return analistas.map(a=>({ID:a.id,Nome:a.nome,Torre:tn(a.torre_id)}));
-  if(tipo==='clientes')return clientes.map(c=>({ID:c.id,Nome:c.nome,Torre:tn(c.torre_id)}));
-  if(tipo==='acessos')return acessos.map(x=>{
-    const an=analistas.find(a=>a.id==x.analista_id);
-    const cl=clientes.find(c=>c.id==x.cliente_id);
-    return{ID:x.id,Torre:tn(an?.torre_id),Analista:an?.nome||'?',Cliente:cl?.nome||'?',Status:x.status,Obs:x.observacao||'',Atualizado:x.updated_at?new Date(x.updated_at).toLocaleDateString('pt-BR'):''};
+function getTableData(type){
+  if(type==='analistas')return analistas.map(a=>({ID:a.id,Nome:a.nome,Torre:tn(a.torre_id)}));
+  if(type==='clientes')return clientes.map(c=>({ID:c.id,Nome:c.nome,Torre:tn(c.torre_id)}));
+  if(type==='acessos')return acessos.map(x=>{
+    const an=analistas.find(a=>a.id==x.analista_id);const cl=clientes.find(c=>c.id==x.cliente_id);
+    return{ID:x.id,Torre:tn(an?.torre_id),Analista:an?.nome||'?',Cliente:cl?.nome||'?',Status:x.status,Observacao:x.observacao||'',Atualizado:x.updated_at?new Date(x.updated_at).toLocaleDateString('pt-BR'):''};
   });
   return[];
 }
 
-function exportTable(tipo,fmt){
-  const data=getTableData(tipo);
-  const name=tipo+'_'+new Date().toISOString().slice(0,10);
-  const title=tipo.charAt(0).toUpperCase()+tipo.slice(1);
-  if(fmt==='csv')downloadCSV(data,name);
-  else if(fmt==='xlsx')downloadXLSX(data,name);
-  else if(fmt==='txt')downloadTXT(data,name);
-  else if(fmt==='pdf')downloadPDF(data,name,title);
-  toast('📥 Exportado: '+fmt.toUpperCase());
+function exportDash(fmt){doExport(getDashData(),'dashboard_torres',fmt)}
+function exportTable(type,fmt){doExport(getTableData(type),type,fmt)}
+
+function doExport(data,filename,fmt){
+  if(!data.length)return toast('Sem dados para exportar','er');
+  const ts=new Date().toISOString().slice(0,10);
+  const fn=filename+'_'+ts;
+
+  if(fmt==='csv'){
+    const hdr=Object.keys(data[0]).join(';');
+    const rows=data.map(r=>Object.values(r).join(';')).join('\n');
+    dl(fn+'.csv','data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(hdr+'\n'+rows));
+    toast('CSV exportado','ok');
+  }
+  else if(fmt==='txt'){
+    const hdr=Object.keys(data[0]).join('\t');
+    const rows=data.map(r=>Object.values(r).join('\t')).join('\n');
+    dl(fn+'.txt','data:text/plain;charset=utf-8,\uFEFF'+encodeURIComponent(hdr+'\n'+rows));
+    toast('TXT exportado','ok');
+  }
+  else if(fmt==='xlsx'){
+    const ws=XLSX.utils.json_to_sheet(data);
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dados');
+    XLSX.writeFile(wb,fn+'.xlsx');
+    toast('Excel exportado','ok');
+  }
+  else if(fmt==='pdf'){
+    const{jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:data[0]&&Object.keys(data[0]).length>5?'landscape':'portrait'});
+    doc.setFontSize(14);doc.setTextColor(191,4,17);
+    doc.text('Gestão de Acessos — Torres',14,18);
+    doc.setFontSize(9);doc.setTextColor(100);
+    doc.text('Exportado em: '+new Date().toLocaleString('pt-BR'),14,25);
+    const head=[Object.keys(data[0])];
+    const body=data.map(r=>Object.values(r));
+    doc.autoTable({head,body,startY:30,
+      headStyles:{fillColor:[191,4,17],textColor:255,fontStyle:'bold',fontSize:8},
+      bodyStyles:{fontSize:7.5},
+      alternateRowStyles:{fillColor:[245,245,245]},
+      margin:{left:14,right:14}
+    });
+    doc.save(fn+'.pdf');
+    toast('PDF exportado','ok');
+  }
 }
 
-// ══════════════════════════════════════
-// DOWNLOAD HELPERS
-// ══════════════════════════════════════
-function downloadCSV(data,name){
-  if(!data.length)return toast('Sem dados','er');
-  const keys=Object.keys(data[0]);
-  const csv=[keys.join(';'),...data.map(r=>keys.map(k=>'"'+(r[k]??'')+'"').join(';'))].join('\n');
-  downloadBlob(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),name+'.csv');
-}
+function dl(name,href){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove()}
 
-function downloadXLSX(data,name){
-  if(!data.length)return toast('Sem dados','er');
-  const ws=XLSX.utils.json_to_sheet(data);
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,'Dados');
-  XLSX.writeFile(wb,name+'.xlsx');
-}
-
-function downloadTXT(data,name){
-  if(!data.length)return toast('Sem dados','er');
-  const keys=Object.keys(data[0]);
-  const lines=data.map(r=>keys.map(k=>k+': '+r[k]).join(' | '));
-  const txt=['=== '+name.toUpperCase()+' ===','',keys.join(' | '),'—'.repeat(60),...lines].join('\n');
-  downloadBlob(new Blob([txt],{type:'text/plain;charset=utf-8'}),name+'.txt');
-}
-
-function downloadPDF(data,name,title){
-  if(!data.length)return toast('Sem dados','er');
-  const{jsPDF}=window.jspdf;
-  const doc=new jsPDF('l','mm','a4');
-  doc.setFontSize(16);doc.setTextColor(191,4,17);
-  doc.text('Gestão de Acessos — Torres',14,15);
-  doc.setFontSize(11);doc.setTextColor(60,60,60);
-  doc.text(title+' — '+new Date().toLocaleDateString('pt-BR'),14,23);
-  const keys=Object.keys(data[0]);
-  const rows=data.map(r=>keys.map(k=>String(r[k]??'')));
-  doc.autoTable({startY:28,head:[keys],body:rows,headStyles:{fillColor:[191,4,17],textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[249,249,249]},styles:{fontSize:8,cellPadding:3}});
-  doc.save(name+'.pdf');
-}
-
-function downloadBlob(blob,name){
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);
-}
-
-// ══════════════════════════════════════
-// INIT
-// ══════════════════════════════════════
-loadCfg();
-loadAll();
-
-// Realtime polling a cada 30s
-setInterval(loadAll,30000);
+/* ══════════════════════════════════════
+   INIT LOAD
+   ══════════════════════════════════════ */
 </script>
 </body>
 </html>
-
