@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão de Acessos — Torres</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root{--red:#BF0411;--rd:#C00000;--gl:#E9E9E9;--gm:#CBCBCB;--w:#fff;--d:#1a1a1a;--grn:#2ecc71;--org:#e67e22;--f:'Segoe UI',system-ui,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--f);background:var(--gl);color:var(--d);min-height:100vh}
+.nav{background:linear-gradient(135deg,var(--red),var(--rd));padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;box-shadow:0 2px 12px rgba(0,0,0,.15);position:sticky;top:0;z-index:100}
+.nav h1{color:var(--w);font-size:1.1rem;font-weight:700}
+.nav nav{display:flex;gap:4px}
+.nav nav button{background:rgba(255,255,255,.12);color:var(--w);border:1px solid rgba(255,255,255,.2);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:.82rem;font-weight:500;transition:.2s}
+.nav nav button:hover,.nav nav button.act{background:var(--w);color:var(--red);font-weight:700}
+.wrap{max-width:1440px;margin:0 auto;padding:1.5rem}
+.pg{display:none}.pg.act{display:block}
+.kr{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:1rem;margin-bottom:1.5rem}
+.kc{background:var(--w);border-radius:12px;padding:1.1rem;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);border-left:4px solid var(--red)}
+.kc .n{font-size:2rem;font-weight:800;color:var(--red)}.kc .l{font-size:.76rem;color:#666;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.kc.g{border-left-color:var(--grn)}.kc.g .n{color:var(--grn)}
+.kc.o{border-left-color:var(--org)}.kc.o .n{color:var(--org)}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
+.cc{background:var(--w);border-radius:12px;padding:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.cc h3{font-size:.85rem;color:var(--d);margin-bottom:1rem;padding-bottom:.5rem;border-bottom:2px solid var(--gl)}
+.tw{background:var(--w);border-radius:12px;padding:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow-x:auto;margin-bottom:1.5rem}
+.tw h3{font-size:.9rem;margin-bottom:1rem}
+table{width:100%;border-collapse:collapse;font-size:.83rem}
+thead th{background:var(--red);color:var(--w);padding:10px 12px;text-align:left;font-weight:600;white-space:nowrap}
+tbody td{padding:9px 12px;border-bottom:1px solid var(--gl)}
+tbody tr:hover{background:#fff5f5}
+.bd{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.73rem;font-weight:700}
+.bd.bg{background:#d4edda;color:#155724}.bd.br{background:#f8d7da;color:#721c24}.bd.bo{background:#fff3cd;color:#856404}
+.fc{background:var(--w);border-radius:12px;padding:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:1.5rem}
+.fc h3{margin-bottom:1rem;font-size:1rem;color:var(--red)}
+.fr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1rem}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:.76rem;font-weight:600;color:#444;text-transform:uppercase;letter-spacing:.3px}
+.fg input,.fg select{padding:9px 12px;border:1.5px solid var(--gm);border-radius:8px;font-size:.87rem;transition:.2s;font-family:var(--f)}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--red)}
+.btn{padding:10px 22px;border:none;border-radius:8px;font-size:.83rem;font-weight:700;cursor:pointer;transition:.2s;font-family:var(--f);display:inline-flex;align-items:center;gap:6px}
+.bp{background:var(--red);color:var(--w)}.bp:hover{background:var(--rd);transform:translateY(-1px)}
+.bs{padding:5px 12px;font-size:.75rem;border:none;border-radius:6px;cursor:pointer;font-weight:600;color:var(--w)}
+.bdr{background:#dc3545}.bdg{background:var(--grn)}.bdo{background:var(--org)}
+.fb{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1.5rem;background:var(--w);padding:1rem 1.2rem;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.tc{position:fixed;top:70px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.tt{padding:12px 20px;border-radius:8px;font-size:.83rem;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:si .3s;color:#fff}
+.tt.ok{background:var(--grn)}.tt.er{background:#dc3545}.tt.in{background:var(--red)}
+@keyframes si{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+.sd{width:8px;height:8px;border-radius:50%;background:var(--grn);display:inline-block;margin-right:6px;animation:pu 2s infinite}
+.sdr{background:#dc3545;animation:none}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.4}}
+.sync-bar{position:fixed;bottom:12px;right:16px;background:#222;color:#ccc;padding:6px 14px;border-radius:8px;font-size:.72rem;font-family:monospace;z-index:9999;display:flex;align-items:center;gap:6px}
+@media(max-width:768px){.cg{grid-template-columns:1fr}.nav{padding:8px;flex-wrap:wrap;height:auto;gap:8px}.nav nav{flex-wrap:wrap}.nav nav button{padding:6px 10px;font-size:.72rem}.fr{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <h1>🔐 Gestão de Acessos — Torres</h1>
+  <nav id="navbtns">
+    <button class="act" data-p="dashboard" onclick="go(this)">📊 Dashboard</button>
+    <button data-p="analistas" onclick="go(this)">👤 Analistas</button>
+    <button data-p="acessos" onclick="go(this)">🔑 Acessos</button>
+    <button data-p="clientes" onclick="go(this)">🏢 Clientes</button>
+  </nav>
+</div>
+<div class="tc" id="toasts"></div>
+<div class="sync-bar" id="syncbar"><span class="sd" id="syncdot"></span><span id="synctxt">Conectando...</span></div>
+
+<div class="wrap">
+
+<!-- DASHBOARD -->
+<div class="pg act" id="pg-dashboard">
+  <div class="kr">
+    <div class="kc"><div class="n" id="k1">-</div><div class="l">Torres</div></div>
+    <div class="kc"><div class="n" id="k2">-</div><div class="l">Analistas</div></div>
+    <div class="kc"><div class="n" id="k3">-</div><div class="l">Contratos</div></div>
+    <div class="kc g"><div class="n" id="k4">-</div><div class="l">Acessos Liberados</div></div>
+    <div class="kc o"><div class="n" id="k5">-</div><div class="l">Acessos Pendentes</div></div>
+  </div>
+  <div class="cg">
+    <div class="cc"><h3>📊 Analistas × Liberados × Contratos por Torre</h3><canvas id="c1"></canvas></div>
+    <div class="cc"><h3>🔴 Pendências por Torre</h3><canvas id="c2"></canvas></div>
+  </div>
+  <div class="cg">
+    <div class="cc"><h3>📈 % Liberados por Torre</h3><canvas id="c3"></canvas></div>
+    <div class="cc"><h3>🏢 Top 10 Clientes — Mais Pendências</h3><canvas id="c4"></canvas></div>
+  </div>
+  <div class="tw"><h3>📋 Resumo por Torre</h3>
+    <table><thead><tr><th>Torre</th><th>Contratos</th><th>Analistas</th><th>Liberados</th><th>Pendentes</th><th>% Lib.</th></tr></thead><tbody id="dtb"></tbody></table>
+  </div>
+</div>
+
+<!-- ANALISTAS -->
+<div class="pg" id="pg-analistas">
+  <div class="fc"><h3>➕ Cadastrar Analista</h3>
+    <div class="fr">
+      <div class="fg"><label>Nome</label><input id="i-an" placeholder="Ex: João Silva"></div>
+      <div class="fg"><label>Torre</label><select id="i-at"><option value="">Carregando...</option></select></div>
+      <div class="fg" style="justify-content:flex-end"><button class="btn bp" onclick="addAnalista()">Cadastrar</button></div>
+    </div>
+  </div>
+  <div class="fb">
+    <div class="fg"><label>Filtrar Torre</label><select id="f-at" onchange="renderAnalistas()"><option value="">Todas</option></select></div>
+    <div class="fg"><label>Buscar</label><input id="f-an" placeholder="Nome..." oninput="renderAnalistas()"></div>
+    <div style="margin-left:auto;align-self:flex-end"><span class="sd"></span><span style="font-size:.78rem;color:#666">Sync ativo</span></div>
+  </div>
+  <div class="tw"><table><thead><tr><th>ID</th><th>Nome</th><th>Torre</th><th>Ações</th></tr></thead><tbody id="atb"></tbody></table></div>
+</div>
+
+<!-- ACESSOS -->
+<div class="pg" id="pg-acessos">
+  <div class="fc"><h3>🔑 Registrar / Atualizar Acesso</h3>
+    <div class="fr">
+      <div class="fg"><label>Torre</label><select id="i-xt" onchange="onXTorre()"><option value="">Selecione...</option></select></div>
+      <div class="fg"><label>Analista</label><select id="i-xa"><option value="">Selecione torre</option></select></div>
+      <div class="fg"><label>Cliente</label><select id="i-xc"><option value="">Selecione torre</option></select></div>
+      <div class="fg"><label>Status</label><select id="i-xs"><option value="liberado">✅ Liberado</option><option value="pendente" selected>⏳ Pendente</option><option value="em_validacao">🔍 Em Validação</option></select></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Observação</label><input id="i-xo" placeholder="Opcional..."></div>
+      <div class="fg" style="justify-content:flex-end"><button class="btn bp" onclick="addAcesso()">Salvar Acesso</button></div>
+    </div>
+  </div>
+  <div class="fb">
+    <div class="fg"><label>Torre</label><select id="f-xt" onchange="renderAcessos()"><option value="">Todas</option></select></div>
+    <div class="fg"><label>Status</label><select id="f-xs" onchange="renderAcessos()"><option value="">Todos</option><option value="liberado">Liberado</option><option value="pendente">Pendente</option><option value="em_validacao">Em Validação</option></select></div>
+    <div class="fg"><label>Buscar</label><input id="f-xb" placeholder="Analista ou cliente..." oninput="renderAcessos()"></div>
+  </div>
+  <div class="tw"><table><thead><tr><th>Analista</th><th>Torre</th><th>Cliente</th><th>Status</th><th>Obs</th><th>Ações</th></tr></thead><tbody id="xtb"></tbody></table></div>
+</div>
+
+<!-- CLIENTES -->
+<div class="pg" id="pg-clientes">
+  <div class="fc"><h3>🏢 Cadastrar Cliente em Torre</h3>
+    <div class="fr">
+      <div class="fg"><label>Nome do Cliente</label><input id="i-cn" placeholder="Ex: PROFARMA"></div>
+      <div class="fg"><label>Torre</label><select id="i-ct"><option value="">Carregando...</option></select></div>
+      <div class="fg" style="justify-content:flex-end"><button class="btn bp" onclick="addCliente()">Cadastrar</button></div>
+    </div>
+  </div>
+  <div class="fb">
+    <div class="fg"><label>Filtrar Torre</label><select id="f-ct" onchange="renderClientes()"><option value="">Todas</option></select></div>
+    <div class="fg"><label>Buscar</label><input id="f-cn" placeholder="Cliente..." oninput="renderClientes()"></div>
+  </div>
+  <div class="tw"><table><thead><tr><th>ID</th><th>Cliente</th><th>Torre</th><th>Ações</th></tr></thead><tbody id="ctb"></tbody></table></div>
+</div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   CONFIG — REST direto, sem supabase-js
+   ══════════════════════════════════════════════════ */
+const BASE = 'https://mwwlimmkiphwdeleewzd.supabase.co/rest/v1';
+const KEY  = 'sb_publishable_CiGxMVENdm-m9KxJwUimpw_IaiMFatJ';
+const HDRS = {
+  'apikey': KEY,
+  'Authorization': 'Bearer ' + KEY,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=representation'
+};
+
+/* ══════ CACHE ══════ */
+let TORRES=[],CLIENTES=[],ANALISTAS=[],ACESSOS=[];
+
+/* ══════ HELPERS ══════ */
+const $=id=>document.getElementById(id);
+function toast(m,t='in'){const d=document.createElement('div');d.className='tt '+t;d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),4000)}
+function syncStatus(ok,msg){$('syncdot').className=ok?'sd':'sd sdr';$('synctxt').textContent=msg}
+
+/* ══════ REST HELPERS ══════ */
+async function GET(table,query=''){
+  const r=await fetch(BASE+'/'+table+'?'+query,{headers:{'apikey':KEY,'Authorization':'Bearer '+KEY}});
+  if(!r.ok) throw new Error(r.status+' '+r.statusText);
+  return r.json();
+}
+async function POST(table,body){
+  const r=await fetch(BASE+'/'+table,{method:'POST',headers:HDRS,body:JSON.stringify(body)});
+  if(!r.ok){const t=await r.text();throw new Error(t)}
+  return r.json();
+}
+async function PATCH(table,query,body){
+  const r=await fetch(BASE+'/'+table+'?'+query,{method:'PATCH',headers:HDRS,body:JSON.stringify(body)});
+  if(!r.ok){const t=await r.text();throw new Error(t)}
+  return r.json();
+}
+async function DELETE(table,query){
+  const r=await fetch(BASE+'/'+table+'?'+query,{method:'DELETE',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Prefer':'return=representation'}});
+  if(!r.ok){const t=await r.text();throw new Error(t)}
+  return r.json();
+}
+
+/* ══════ NAVIGATION ══════ */
+function go(btn){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('act'));
+  $('pg-'+btn.dataset.p).classList.add('act');
+  document.querySelectorAll('#navbtns button').forEach(b=>b.classList.remove('act'));
+  btn.classList.add('act');
+  if(btn.dataset.p==='dashboard') buildDashboard();
+}
+
+/* ══════ LOAD ALL DATA ══════ */
+async function loadAll(){
+  try{
+    syncStatus(true,'Carregando...');
+    TORRES    = await GET('torres','select=*&order=nome');
+    CLIENTES  = await GET('clientes','select=*&order=nome');
+    ANALISTAS = await GET('analistas','select=*&order=nome');
+    ACESSOS   = await GET('acessos','select=*');
+    syncStatus(true,'Sync ativo — '+TORRES.length+' torres, '+CLIENTES.length+' clientes');
+    populateSelects();
+    buildDashboard();
+    renderAnalistas();
+    renderClientes();
+    renderAcessos();
+    toast('Dados carregados: '+TORRES.length+' torres, '+CLIENTES.length+' clientes','ok');
+  }catch(e){
+    syncStatus(false,'Erro: '+e.message);
+    toast('Erro ao carregar: '+e.message,'er');
+    console.error(e);
+  }
+}
+
+/* ══════ POPULATE SELECTS ══════ */
+function populateSelects(){
+  const opts=TORRES.map(t=>`<option value="${t.id}">${t.nome}</option>`).join('');
+  const optsAll='<option value="">Todas</option>'+opts;
+  const optsSel='<option value="">Selecione...</option>'+opts;
+  // Cadastro
+  $('i-at').innerHTML=optsSel;
+  $('i-ct').innerHTML=optsSel;
+  $('i-xt').innerHTML=optsSel;
+  // Filtros
+  $('f-at').innerHTML=optsAll;
+  $('f-ct').innerHTML=optsAll;
+  $('f-xt').innerHTML=optsAll;
+}
+function torreNome(id){const t=TORRES.find(x=>x.id==id);return t?t.nome:'?'}
+function clienteNome(id){const c=CLIENTES.find(x=>x.id==id);return c?c.nome:'?'}
+function analistaNome(id){const a=ANALISTAS.find(x=>x.id==id);return a?a.nome:'?'}
+
+/* ══════════════════════════════════════════════════
+   ANALISTAS — CRUD
+   ══════════════════════════════════════════════════ */
+async function addAnalista(){
+  const nome=$('i-an').value.trim();
+  const torre=$('i-at').value;
+  if(!nome||!torre){toast('Preencha nome e torre','er');return}
+  try{
+    await POST('analistas',{nome,torre_id:parseInt(torre)});
+    $('i-an').value='';
+    toast('Analista cadastrado!','ok');
+    await loadAll();
+  }catch(e){toast('Erro: '+e.message,'er')}
+}
+async function delAnalista(id){
+  if(!confirm('Excluir este analista?'))return;
+  try{
+    await DELETE('analistas','id=eq.'+id);
+    toast('Analista removido','ok');
+    await loadAll();
+  }catch(e){toast('Erro: '+e.message,'er')}
+}
+function renderAnalistas(){
+  const ft=$('f-at').value;
+  const fn=$('f-an').value.toLowerCase();
+  let list=ANALISTAS;
+  if(ft) list=list.filter(a=>a.torre_id==ft);
+  if(fn) list=list.filter(a=>a.nome.toLowerCase().includes(fn));
+  $('atb').innerHTML=list.length?list.map(a=>`<tr>
+    <td>${a.id}</td><td><strong>${a.nome}</strong></td><td>${torreNome(a.torre_id)}</td>
+    <td><button class="bs bdr" onclick="delAnalista(${a.id})">🗑 Excluir</button></td>
+  </tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:#999;padding:2rem">Nenhum analista cadastrado</td></tr>';
+}
+
+/* ══════════════════════════════════════════════════
+   CLIENTES — CRUD
+   ══════════════════════════════════════════════════ */
+async function addCliente(){
+  const nome=$('i-cn').value.trim();
+  const torre=$('i-ct').value;
+  if(!nome||!torre){toast('Preencha nome e torre','er');return}
+  try{
+    await POST('clientes',{nome,torre_id:parseInt(torre)});
+    $('i-cn').value='';
+    toast('Cliente cadastrado!','ok');
+    await loadAll();
+  }catch(e){toast('Erro: '+e.message,'er')}
+}
+async function delCliente(id){
+  if(!confirm('Excluir este cliente?'))return;
+  try{
+    await DELETE('clientes','id=eq.'+id);
+    toast('Cliente removido','ok');
+    await loadAll();
+  }catch(e){toast('Erro: '+e.message,'er')}
+}
+function renderClientes(){
+  const ft=$('f-ct').value;
+  const fn=$('f-cn').value.toLowerCase();
+  let list=CLIENTES;
+  if(ft) list=list.filter(c=>c.torre_id==ft);
+  if(fn) list=list.filter(c=>c.nome.toLowerCase().includes(fn));
+  $('ctb').innerHTML=list.length?list.map(c=>`<tr>
+    <td>${c.id}</td><td><strong>${c.nome}</strong></td><td>${torreNome(c.torre_id)}</td>
+    <td><button class="bs bdr" onclick="delCliente(${c.id})">🗑 Excluir</button></td>
+  </tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:#999;padding:2rem">Nenhum cliente encontrado</td></tr>';
+}
+
+/* ══════════════════════════════════════════════════
+   ACESSOS — CRUD
+   ══════════════════════════════════════════════════ */
+function onXTorre(){
+  const tid=$('i-xt').value;
+  if(!tid){
+    $('i-xa').innerHTML='<option value="">Selecione torre</option>';
+    $('i-xc').innerHTML='<option value="">Selecione torre</option>';
+    return;
+  }
+  const anas=ANALISTAS.filter(a=>a.torre_id==tid);
+  $('i-xa').innerHTML=anas.length
+    ?'<option value="">Selecione...</option>'+anas.map(a=>`<option value="${a.id}">${a.nome}</option>`).join('')
+    :'<option value="">Nenhum analista nesta torre</option>';
+  const clis=CLIENTES.filter(c=>c.torre_id==tid);
+  $('i-xc').innerHTML=clis.length
+    ?'<option value="">Selecione...</option>'+clis.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('')
+    :'<option value="">Nenhum cliente nesta torre</option>';
+}
+async function addAcesso(){
+  const ana=$('i-xa').value, cli=$('i-xc').value, st=$('i-xs').value, obs=$('i-xo').value.trim();
+  if(!ana||!cli){toast('Selecione analista e cliente','er');return}
+  try{
+    // Upsert: se já existe, atualiza
+    const exist=ACESSOS.find(a=>a.analista_id==ana&&a.cliente_id==cli);
+    if(exist){
+      await PATCH('acessos','id=eq.'+exist.id,{status:st,observacao:obs,updated_at:new Date().toISOString()});
+      toast('Acesso atualizado!','ok');
+    }else{
+      await POST('acessos',{analista_id:parseInt(ana),cliente_id:parseInt(cli),status:st,observacao:obs});
+      toast('Acesso registrado!','ok');
+    }
+    $('i-xo').value='';
+    await loadAll();
+  }catch(e){toast('Erro: '+e.message,'er')}
+}
+async function delAcesso(id){
+  if(!confirm('Excluir este acesso?'))return;
+  try{
+    await DELETE('acessos','id=eq.'+id);
+    toast('Acesso removido','ok');
+    await loadAll();
+  }catch(e){toast('Erro: '+e.message,'er')}
+}
+async function toggleAcesso(id,newStatus){
+  try{
+    await PATCH('acessos','id=eq.'+id,{status:newStatus,updated_at:new Date().toISOString()});
+    toast('Status alterado para '+newStatus,'ok');
+    await loadAll();
+  }catch(e){toast('Erro: '+e.message,'er')}
+}
+function renderAcessos(){
+  const ft=$('f-xt').value, fs=$('f-xs').value, fb=$('f-xb').value.toLowerCase();
+  let list=ACESSOS;
+  if(ft){
+    const anasT=ANALISTAS.filter(a=>a.torre_id==ft).map(a=>a.id);
+    list=list.filter(x=>anasT.includes(x.analista_id));
+  }
+  if(fs) list=list.filter(x=>x.status===fs);
+  if(fb) list=list.filter(x=>{
+    const an=analistaNome(x.analista_id).toLowerCase();
+    const cl=clienteNome(x.cliente_id).toLowerCase();
+    return an.includes(fb)||cl.includes(fb);
+  });
+  const badgeCls=s=>s==='liberado'?'bg':s==='pendente'?'br':'bo';
+  const badgeTxt=s=>s==='liberado'?'✅ Liberado':s==='pendente'?'⏳ Pendente':'🔍 Validação';
+  const nextSt=s=>s==='liberado'?'pendente':s==='pendente'?'em_validacao':'liberado';
+  const nextLbl=s=>s==='liberado'?'→ Pendente':s==='pendente'?'→ Validação':'→ Liberar';
+
+  $('xtb').innerHTML=list.length?list.map(x=>{
+    const ana=ANALISTAS.find(a=>a.id==x.analista_id);
+    const tid=ana?ana.torre_id:null;
+    return `<tr>
+      <td><strong>${analistaNome(x.analista_id)}</strong></td>
+      <td>${tid?torreNome(tid):'-'}</td>
+      <td>${clienteNome(x.cliente_id)}</td>
+      <td><span class="bd ${badgeCls(x.status)}">${badgeTxt(x.status)}</span></td>
+      <td style="font-size:.78rem;color:#666">${x.observacao||'-'}</td>
+      <td style="display:flex;gap:4px">
+        <button class="bs bdg" onclick="toggleAcesso(${x.id},'${nextSt(x.status)}')">${nextLbl(x.status)}</button>
+        <button class="bs bdr" onclick="delAcesso(${x.id})">🗑</button>
+      </td>
+    </tr>`}).join(''):'<tr><td colspan="6" style="text-align:center;color:#999;padding:2rem">Nenhum acesso registrado</td></tr>';
+}
+
+/* ══════════════════════════════════════════════════
+   DASHBOARD
+   ══════════════════════════════════════════════════ */
+let ch1,ch2,ch3,ch4;
+function buildDashboard(){
+  // KPIs
+  const totalLib=ACESSOS.filter(a=>a.status==='liberado').length;
+  const totalPen=ACESSOS.filter(a=>a.status!=='liberado').length;
+  $('k1').textContent=TORRES.length;
+  $('k2').textContent=ANALISTAS.length;
+  $('k3').textContent=CLIENTES.length;
+  $('k4').textContent=totalLib;
+  $('k5').textContent=totalPen;
+
+  // Per-torre stats
+  const stats=TORRES.map(t=>{
+    const clis=CLIENTES.filter(c=>c.torre_id===t.id).length;
+    const anas=ANALISTAS.filter(a=>a.torre_id===t.id).length;
+    const anaIds=ANALISTAS.filter(a=>a.torre_id===t.id).map(a=>a.id);
+    const lib=ACESSOS.filter(a=>anaIds.includes(a.analista_id)&&a.status==='liberado').length;
+    const pen=ACESSOS.filter(a=>anaIds.includes(a.analista_id)&&a.status!=='liberado').length;
+    // Potencial = analistas * clientes na torre; pendência real = potencial - acessos existentes + acessos não liberados
+    const potencial=anas*clis;
+    const acessosExist=ACESSOS.filter(a=>anaIds.includes(a.analista_id)&&CLIENTES.filter(c=>c.torre_id===t.id).map(c=>c.id).includes(a.cliente_id)).length;
+    const semAcesso=potencial-acessosExist;
+    const pendTotal=pen+Math.max(0,semAcesso);
+    const pct=potencial>0?Math.round((lib/potencial)*100):0;
+    return {nome:t.nome.replace('BR ',''),id:t.id,clis,anas,lib,pen:pendTotal,pct};
+  });
+
+  // Table
+  $('dtb').innerHTML=stats.map(s=>`<tr>
+    <td><strong>${s.nome}</strong></td><td>${s.clis}</td><td>${s.anas}</td>
+    <td><span class="bd bg">${s.lib}</span></td>
+    <td><span class="bd ${s.pen>0?'br':'bg'}">${s.pen}</span></td>
+    <td><strong>${s.pct}%</strong></td>
+  </tr>`).join('');
+
+  // Charts
+  const labels=stats.map(s=>s.nome);
+  const destroy=c=>{if(c)c.destroy()};
+
+  // Chart 1: Grouped bar
+  destroy(ch1);
+  ch1=new Chart($('c1'),{type:'bar',data:{labels,datasets:[
+    {label:'Analistas',data:stats.map(s=>s.anas),backgroundColor:'#BF0411'},
+    {label:'Liberados',data:stats.map(s=>s.lib),backgroundColor:'#2ecc71'},
+    {label:'Contratos',data:stats.map(s=>s.clis),backgroundColor:'#CBCBCB'}
+  ]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}},scales:{y:{beginAtZero:true}}}});
+
+  // Chart 2: Pendências bar
+  destroy(ch2);
+  ch2=new Chart($('c2'),{type:'bar',data:{labels,datasets:[
+    {label:'Pendências',data:stats.map(s=>s.pen),backgroundColor:stats.map(s=>s.pen>0?'#C00000':'#2ecc71')}
+  ]},options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
+
+  // Chart 3: % Liberados
+  destroy(ch3);
+  ch3=new Chart($('c3'),{type:'bar',data:{labels,datasets:[
+    {label:'% Liberado',data:stats.map(s=>s.pct),backgroundColor:stats.map(s=>s.pct>=80?'#2ecc71':s.pct>=50?'#e67e22':'#C00000')}
+  ]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}}}}});
+
+  // Chart 4: Top 10 clientes com mais pendências
+  const cliPend={};
+  CLIENTES.forEach(c=>{
+    const anasTorre=ANALISTAS.filter(a=>a.torre_id===c.torre_id);
+    anasTorre.forEach(ana=>{
+      const temAcesso=ACESSOS.find(a=>a.analista_id===ana.id&&a.cliente_id===c.id&&a.status==='liberado');
+      if(!temAcesso){cliPend[c.nome]=(cliPend[c.nome]||0)+1}
+    });
+  });
+  const topCli=Object.entries(cliPend).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  destroy(ch4);
+  ch4=new Chart($('c4'),{type:'bar',data:{
+    labels:topCli.map(x=>x[0]),
+    datasets:[{label:'Pendências',data:topCli.map(x=>x[1]),backgroundColor:'#e67e22'}]
+  },options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
+}
+
+/* ══════════════════════════════════════════════════
+   POLLING (auto-refresh a cada 10s)
+   ══════════════════════════════════════════════════ */
+setInterval(async()=>{
+  try{
+    TORRES=await GET('torres','select=*&order=nome');
+    CLIENTES=await GET('clientes','select=*&order=nome');
+    ANALISTAS=await GET('analistas','select=*&order=nome');
+    ACESSOS=await GET('acessos','select=*');
+    populateSelects();
+    renderAnalistas();renderClientes();renderAcessos();
+    if(document.querySelector('#pg-dashboard.act'))buildDashboard();
+    syncStatus(true,'Sync ativo — atualizado '+new Date().toLocaleTimeString('pt-BR'));
+  }catch(e){syncStatus(false,'Erro sync: '+e.message)}
+},10000);
+
+/* ══════ INIT ══════ */
+loadAll();
+</script>
+</body>
+</html>
